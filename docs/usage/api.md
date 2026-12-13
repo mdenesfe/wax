@@ -536,7 +536,8 @@ curl -X POST $WAX/v1/instances/main/chats/905551111111/typing -H "Authorization:
   -d '{"typing": true}'
 ```
 
-Answers `204`. WhatsApp clears it by itself when the next message arrives.
+Add `"audio": true` to show "recording audio..." instead. Answers `204`.
+WhatsApp clears it by itself when the next message arrives.
 
 ## Calls
 

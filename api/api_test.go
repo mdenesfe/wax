@@ -312,6 +312,12 @@ func TestAPIEndToEnd(t *testing.T) {
 	if to, _ := cs.AttrJID("to"); to.String() != chat || len(cs.Children()) != 1 || cs.Children()[0].Tag != "composing" {
 		t.Fatalf("chatstate %s", cs.String())
 	}
+	e.ok("POST", "/v1/instances/"+id+"/chats/"+chat+"/typing", map[string]any{"typing": true, "audio": true}, http.StatusNoContent)
+	cs, err = c.ReadUntil(e.ctx, func(n *wabin.Node) bool { return n.Tag == "chatstate" })
+	mustT(t, err)
+	if ch := cs.Children(); len(ch) != 1 || ch[0].Tag != "composing" || ch[0].Attrs["media"] != "audio" {
+		t.Fatalf("recording chatstate %s", cs.String())
+	}
 	e.ok("POST", "/v1/instances/"+id+"/chats/abc/typing", map[string]any{"typing": true}, http.StatusBadRequest)
 	content, _ := proto.Marshal(&wae2e.Message{Conversation: proto.String("selam")})
 	mustT(t, e.st.PutMessage(e.ctx, internal, &store.StoredMessage{Chat: chat, ID: "M1", Sender: chat, SentAt: time.Unix(1700000000, 0), Type: "text", Content: content, Source: "live"}))

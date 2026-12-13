@@ -68,6 +68,8 @@ type presenceRequest struct {
 
 type typingRequest struct {
 	Typing bool `json:"typing"`
+	// Audio shows "recording audio..." instead of "typing...".
+	Audio bool `json:"audio"`
 }
 
 type rejectCallRequest struct {

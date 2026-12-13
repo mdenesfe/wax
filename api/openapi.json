@@ -2545,7 +2545,7 @@
         "tags": [
           "messages"
         ],
-        "description": "Sends \"typing...\" (`typing: true`) or stops it (`false`). WhatsApp also clears it when the next message arrives."
+        "description": "Sends \"typing...\" (`typing: true`), \"recording audio...\" (with `audio: true`) or stops it (`typing: false`). WhatsApp also clears it when the next message arrives."
       }
     },
     "/v1/instances/{id}/contacts/check": {
@@ -5606,6 +5606,10 @@
         "properties": {
           "typing": {
             "type": "boolean"
+          },
+          "audio": {
+            "type": "boolean",
+            "description": "Show \"recording audio...\" instead of \"typing...\"."
           }
         },
         "additionalProperties": false,
