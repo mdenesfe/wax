@@ -668,6 +668,22 @@ func (s *Server) presence(w http.ResponseWriter, r *http.Request, in *manager.In
 	s.act(w, r, in, func(cl *client.Client) error { return cl.SendPresence(r.Context(), req.Available) })
 }
 
+// typing shows or clears "typing..." in a chat. WhatsApp clears it by
+// itself when the next message arrives or after a few seconds.
+func (s *Server) typing(w http.ResponseWriter, r *http.Request, in *manager.Instance) {
+	var req typingRequest
+	if err := decode(r, &req); err != nil {
+		s.fail(w, err)
+		return
+	}
+	chat, err := recipient(r.PathValue("chat"))
+	if err != nil {
+		s.fail(w, err)
+		return
+	}
+	s.act(w, r, in, func(cl *client.Client) error { return cl.SendChatPresence(r.Context(), chat, req.Typing, false) })
+}
+
 func (s *Server) rejectCall(w http.ResponseWriter, r *http.Request, in *manager.Instance) {
 	var req rejectCallRequest
 	if err := decode(r, &req); err != nil {

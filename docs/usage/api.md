@@ -529,6 +529,15 @@ curl -X POST $WAX/v1/instances/main/presence -H "Authorization: Bearer $WAX_KEY"
 Answers `204`. Contacts' presence and typing arrive as `presence` and
 `chat_presence` webhooks.
 
+Shows "typing..." in a chat, or clears it with `false`:
+
+```bash
+curl -X POST $WAX/v1/instances/main/chats/905551111111/typing -H "Authorization: Bearer $WAX_KEY" -H "Content-Type: application/json" \
+  -d '{"typing": true}'
+```
+
+Answers `204`. WhatsApp clears it by itself when the next message arrives.
+
 ## Calls
 
 wax cannot take calls, but it can reject them. Incoming calls arrive as

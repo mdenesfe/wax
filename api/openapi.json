@@ -2422,6 +2422,132 @@
         ]
       }
     },
+    "/v1/instances/{id}/chats/{chat}/typing": {
+      "post": {
+        "summary": "Show or clear typing in a chat",
+        "security": [
+          {
+            "tenantKey": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Sent."
+          },
+          "502": {
+            "description": "WhatsApp failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such instance in this tenant.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Instance not connected or not running on any node.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Wrong key type, or quota reached.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Tenant rate limit; see Retry-After.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Instance name."
+          },
+          {
+            "name": "chat",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Contact or group JID (or phone number)."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Typing"
+              }
+            }
+          }
+        },
+        "tags": [
+          "messages"
+        ],
+        "description": "Sends \"typing...\" (`typing: true`) or stops it (`false`). WhatsApp also clears it when the next message arrives."
+      }
+    },
     "/v1/instances/{id}/contacts/check": {
       "post": {
         "summary": "Check which phone numbers have a WhatsApp account",
@@ -5473,6 +5599,18 @@
         "additionalProperties": false,
         "required": [
           "available"
+        ]
+      },
+      "Typing": {
+        "type": "object",
+        "properties": {
+          "typing": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "typing"
         ]
       },
       "RejectCall": {

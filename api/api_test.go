@@ -304,6 +304,15 @@ func TestAPIEndToEnd(t *testing.T) {
 
 	// Chats and messages come from the store.
 	chat := "905551111111@s.whatsapp.net"
+
+	// Typing goes out as a chatstate to the chat.
+	e.ok("POST", "/v1/instances/"+id+"/chats/"+chat+"/typing", map[string]any{"typing": true}, http.StatusNoContent)
+	cs, err := c.ReadUntil(e.ctx, func(n *wabin.Node) bool { return n.Tag == "chatstate" })
+	mustT(t, err)
+	if to, _ := cs.AttrJID("to"); to.String() != chat || len(cs.Children()) != 1 || cs.Children()[0].Tag != "composing" {
+		t.Fatalf("chatstate %s", cs.String())
+	}
+	e.ok("POST", "/v1/instances/"+id+"/chats/abc/typing", map[string]any{"typing": true}, http.StatusBadRequest)
 	content, _ := proto.Marshal(&wae2e.Message{Conversation: proto.String("selam")})
 	mustT(t, e.st.PutMessage(e.ctx, internal, &store.StoredMessage{Chat: chat, ID: "M1", Sender: chat, SentAt: time.Unix(1700000000, 0), Type: "text", Content: content, Source: "live"}))
 	at := time.Unix(1700000000, 0)

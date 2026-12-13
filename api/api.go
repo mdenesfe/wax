@@ -119,6 +119,7 @@ func (s *Server) routeTable() []route {
 		{pattern: "GET /v1/instances/{id}/groups", instance: s.listGroups},
 		{pattern: "POST /v1/instances/{id}/read", instance: s.markRead},
 		{pattern: "POST /v1/instances/{id}/presence", instance: s.presence},
+		{pattern: "POST /v1/instances/{id}/chats/{chat}/typing", instance: s.typing},
 		{pattern: "POST /v1/instances/{id}/contacts/check", instance: s.checkPhones},
 		{pattern: "GET /v1/instances/{id}/groups/{group}", instance: s.groupInfo},
 		{pattern: "POST /v1/instances/{id}/calls/{call}/reject", instance: s.rejectCall},

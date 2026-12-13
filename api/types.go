@@ -66,6 +66,10 @@ type presenceRequest struct {
 	Available bool `json:"available"`
 }
 
+type typingRequest struct {
+	Typing bool `json:"typing"`
+}
+
 type rejectCallRequest struct {
 	From string `json:"from"`
 }
