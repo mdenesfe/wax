@@ -363,7 +363,7 @@ Implemented in [internal/client/presence.go](../../internal/client/presence.go) 
 |---|---|---|
 | out | `<presence name="..." type="available">` / `type="unavailable"` | requires a push name; while available, delivery receipts have no `type` |
 | out | `<presence to="1234@lid" type="subscribe"/>` | asks for a contact's presence |
-| out | `<chatstate to="..."><composing/></chatstate>` | `<composing media="audio"/>` while recording, `<paused/>` to stop |
+| out | `<chatstate to="1234@lid"><composing/></chatstate>` | `<composing media="audio"/>` while recording, `<paused/>` to stop; a phone-number chat is addressed by its LID when the mapping is stored, as its messages are |
 | in | `<presence from type last>` | `Presence` event; `last` becomes the last seen time |
 | in | `<chatstate from participant>` | `ChatPresence` event with the child tag (`composing`, `paused`) and `media` |
 | in | `<call from t platform>` | acked; first child tag is the event type (`offer`, `accept`, `reject`, `terminate`, ...), with `call-id`, `call-creator`, `group-jid`, `reason` and video detection |

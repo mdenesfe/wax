@@ -318,6 +318,15 @@ func TestAPIEndToEnd(t *testing.T) {
 	if ch := cs.Children(); len(ch) != 1 || ch[0].Tag != "composing" || ch[0].Attrs["media"] != "audio" {
 		t.Fatalf("recording chatstate %s", cs.String())
 	}
+	// A chat whose LID is known is addressed by it, as its messages are.
+	_, err = e.st.PutLIDMapping(e.ctx, internal, "905552222222", "777000111")
+	mustT(t, err)
+	e.ok("POST", "/v1/instances/"+id+"/chats/905552222222@s.whatsapp.net/typing", map[string]any{"typing": true}, http.StatusNoContent)
+	cs, err = c.ReadUntil(e.ctx, func(n *wabin.Node) bool { return n.Tag == "chatstate" })
+	mustT(t, err)
+	if to, _ := cs.AttrJID("to"); to.String() != "777000111@lid" {
+		t.Fatalf("chatstate of a chat with a known LID: %s", cs.String())
+	}
 	e.ok("POST", "/v1/instances/"+id+"/chats/abc/typing", map[string]any{"typing": true}, http.StatusBadRequest)
 	content, _ := proto.Marshal(&wae2e.Message{Conversation: proto.String("selam")})
 	mustT(t, e.st.PutMessage(e.ctx, internal, &store.StoredMessage{Chat: chat, ID: "M1", Sender: chat, SentAt: time.Unix(1700000000, 0), Type: "text", Content: content, Source: "live"}))

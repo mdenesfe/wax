@@ -57,6 +57,18 @@ func (c *Client) SendChatPresence(ctx context.Context, chat wabin.JID, composing
 			child.Attrs = wabin.Attrs{"media": "audio"}
 		}
 	}
+	// A 1:1 chat is addressed by LID, like its messages: a chatstate sent to
+	// the phone-number JID of such a chat is not shown to the other side.
+	// Only the stored mapping is used; typing is not worth a server query.
+	if chat.Server == wabin.ServerUser {
+		lidUser, err := c.cfg.Store.LIDForPN(ctx, c.cfg.InstanceID, chat.User)
+		if err != nil {
+			return err
+		}
+		if lidUser != "" {
+			chat = wabin.JID{User: lidUser, Server: wabin.ServerLID}
+		}
+	}
 	return s.conn.SendNode(ctx, wabin.Node{Tag: "chatstate", Attrs: wabin.Attrs{"to": chat}, Content: []wabin.Node{child}})
 }
 
