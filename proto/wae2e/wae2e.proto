@@ -57,6 +57,8 @@ message ExtendedTextMessage {
 	optional string      matchedText = 2;
 	optional string      description = 5;
 	optional string      title       = 6;
+	// Link preview image, shown next to title and description.
+	optional bytes       JPEGThumbnail = 16;
 	optional ContextInfo contextInfo = 17;
 }
 

@@ -5196,6 +5196,9 @@
             },
             "description": "Users tagged in the text or caption (phone numbers or JIDs); the text should contain \"@<number>\" for each."
           },
+          "preview": {
+            "$ref": "#/components/schemas/LinkPreview"
+          },
           "forward": {
             "$ref": "#/components/schemas/ForwardRequest"
           }
@@ -5204,7 +5207,32 @@
         "required": [
           "to"
         ],
-        "description": "Exactly one of text, media or forward. reply_to and mentions go with text or media."
+        "description": "Exactly one of text, media or forward. reply_to and mentions go with text or media, preview with text."
+      },
+      "LinkPreview": {
+        "type": "object",
+        "description": "The link preview card of a text message. WhatsApp does not fetch a preview for the recipient: the sender supplies it.",
+        "properties": {
+          "url": {
+            "type": "string",
+            "description": "The previewed link, exactly as it appears in the text."
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "thumbnail_base64": {
+            "type": "string",
+            "description": "A small JPEG shown on the card, at most 100 KiB."
+          }
+        },
+        "required": [
+          "url",
+          "title"
+        ],
+        "additionalProperties": false
       },
       "MediaUpload": {
         "type": "object",

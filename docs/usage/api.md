@@ -252,7 +252,7 @@ it. The same codes also arrive as `qr` webhooks.
 ```
 
 A request contains `to` and exactly one of `text`, `media` or `forward`.
-`reply_to` and `mentions` go with `text` or `media`. `client_id` is
+`reply_to` and `mentions` go with `text` or `media`, `preview` with `text`. `client_id` is
 optional (see [Idempotency](#idempotency)).
 
 ### Text
@@ -329,6 +329,25 @@ or through history sync).
 curl -X POST $WAX/v1/instances/main/messages -H "Authorization: Bearer $WAX_KEY" -H "Content-Type: application/json" \
   -d '{"to": "905550000002", "text": "Yes, confirmed.", "reply_to": "3EB0A1B2C3D4E5F6"}'
 ```
+
+### Link previews
+
+WhatsApp does not fetch a preview for the recipient: the card under a link
+is part of the message, built by the sender. A plain `text` with a link is
+delivered as a bare link. To send the card, read the page yourself (its
+`og:title`, `og:description` and `og:image`) and pass it as `preview`:
+
+```bash
+curl -X POST $WAX/v1/instances/main/messages -H "Authorization: Bearer $WAX_KEY" -H "Content-Type: application/json" \
+  -d "{\"to\": \"905550000002\", \"text\": \"Details: https://example.org/report\",
+       \"preview\": {\"url\": \"https://example.org/report\", \"title\": \"Annual report\",
+                     \"description\": \"What we did this year.\",
+                     \"thumbnail_base64\": \"$(base64 < thumb.jpg | tr -d '\n')\"}}"
+```
+
+`url` must appear in `text` exactly as written and `title` is required;
+`description` and `thumbnail_base64` (a small JPEG, at most 100 KiB) are
+optional. wax does not fetch the page.
 
 ### Mentions
 

@@ -638,12 +638,14 @@ func (x *ContextInfo) GetIsForwarded() bool {
 }
 
 type ExtendedTextMessage struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Text          *string                `protobuf:"bytes,1,opt,name=text" json:"text,omitempty"`
-	MatchedText   *string                `protobuf:"bytes,2,opt,name=matchedText" json:"matchedText,omitempty"`
-	Description   *string                `protobuf:"bytes,5,opt,name=description" json:"description,omitempty"`
-	Title         *string                `protobuf:"bytes,6,opt,name=title" json:"title,omitempty"`
-	ContextInfo   *ContextInfo           `protobuf:"bytes,17,opt,name=contextInfo" json:"contextInfo,omitempty"`
+	state       protoimpl.MessageState `protogen:"open.v1"`
+	Text        *string                `protobuf:"bytes,1,opt,name=text" json:"text,omitempty"`
+	MatchedText *string                `protobuf:"bytes,2,opt,name=matchedText" json:"matchedText,omitempty"`
+	Description *string                `protobuf:"bytes,5,opt,name=description" json:"description,omitempty"`
+	Title       *string                `protobuf:"bytes,6,opt,name=title" json:"title,omitempty"`
+	// Link preview image, shown next to title and description.
+	JPEGThumbnail []byte       `protobuf:"bytes,16,opt,name=JPEGThumbnail" json:"JPEGThumbnail,omitempty"`
+	ContextInfo   *ContextInfo `protobuf:"bytes,17,opt,name=contextInfo" json:"contextInfo,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -704,6 +706,13 @@ func (x *ExtendedTextMessage) GetTitle() string {
 		return *x.Title
 	}
 	return ""
+}
+
+func (x *ExtendedTextMessage) GetJPEGThumbnail() []byte {
+	if x != nil {
+		return x.JPEGThumbnail
+	}
+	return nil
 }
 
 func (x *ExtendedTextMessage) GetContextInfo() *ContextInfo {
@@ -2476,12 +2485,13 @@ const file_wae2e_wae2e_proto_rawDesc = "" +
 	"\tremoteJID\x18\x04 \x01(\tR\tremoteJID\x12\"\n" +
 	"\fmentionedJID\x18\x0f \x03(\tR\fmentionedJID\x12(\n" +
 	"\x0fforwardingScore\x18\x15 \x01(\rR\x0fforwardingScore\x12 \n" +
-	"\visForwarded\x18\x16 \x01(\bR\visForwarded\"\xbd\x01\n" +
+	"\visForwarded\x18\x16 \x01(\bR\visForwarded\"\xe3\x01\n" +
 	"\x13ExtendedTextMessage\x12\x12\n" +
 	"\x04text\x18\x01 \x01(\tR\x04text\x12 \n" +
 	"\vmatchedText\x18\x02 \x01(\tR\vmatchedText\x12 \n" +
 	"\vdescription\x18\x05 \x01(\tR\vdescription\x12\x14\n" +
-	"\x05title\x18\x06 \x01(\tR\x05title\x128\n" +
+	"\x05title\x18\x06 \x01(\tR\x05title\x12$\n" +
+	"\rJPEGThumbnail\x18\x10 \x01(\fR\rJPEGThumbnail\x128\n" +
 	"\vcontextInfo\x18\x11 \x01(\v2\x16.wax.wae2e.ContextInfoR\vcontextInfo\"\x7f\n" +
 	"\x11DeviceSentMessage\x12&\n" +
 	"\x0edestinationJID\x18\x01 \x01(\tR\x0edestinationJID\x12,\n" +

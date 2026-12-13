@@ -216,6 +216,8 @@ type sendRequest struct {
 	// Mentions are the users tagged in the text (or caption), which should
 	// contain "@<number>" for each.
 	Mentions []string `json:"mentions"`
+	// Preview is the link preview card of a text message.
+	Preview *previewRequest `json:"preview"`
 	// Forward sends a copy of a stored message instead of text or media.
 	Forward  *forwardRequest `json:"forward"`
 	ClientID string          `json:"client_id"`
@@ -225,6 +227,39 @@ type sendRequest struct {
 type forwardRequest struct {
 	Chat      string `json:"chat"`
 	MessageID string `json:"message_id"`
+}
+
+// previewRequest describes the link a text message previews. WhatsApp does
+// not fetch a preview for the recipient: the sender supplies it.
+type previewRequest struct {
+	// URL is the previewed link, exactly as it appears in the text.
+	URL         string `json:"url"`
+	Title       string `json:"title"`
+	Description string `json:"description"`
+	// ThumbnailBase64 is a small JPEG shown on the card.
+	ThumbnailBase64 string `json:"thumbnail_base64"`
+}
+
+// message builds the text message that carries the preview.
+func (p *previewRequest) message(text string) (*wae2e.ExtendedTextMessage, error) {
+	if p.URL == "" || !strings.Contains(text, p.URL) {
+		return nil, badRequest("preview.url must appear in text")
+	}
+	if p.Title == "" {
+		return nil, badRequest("preview.title is required")
+	}
+	thumb, err := base64.StdEncoding.DecodeString(p.ThumbnailBase64)
+	if err != nil || len(thumb) > maxThumbnail {
+		return nil, badRequest("preview.thumbnail_base64 must be base64 of at most 100 KiB")
+	}
+	ext := &wae2e.ExtendedTextMessage{Text: proto.String(text), MatchedText: proto.String(p.URL), Title: proto.String(p.Title)}
+	if p.Description != "" {
+		ext.Description = proto.String(p.Description)
+	}
+	if len(thumb) > 0 {
+		ext.JPEGThumbnail = thumb
+	}
+	return ext, nil
 }
 
 type mediaRequest struct {
@@ -296,8 +331,8 @@ func (m *mediaRequest) media() (*manager.MediaPayload, error) {
 // text or media with its reply and mention context.
 func (s *Server) payload(ctx context.Context, in *manager.Instance, to wabin.JID, req *sendRequest) (kind string, data []byte, err error) {
 	if req.Forward != nil {
-		if req.Text != "" || req.Media != nil || req.ReplyTo != "" || len(req.Mentions) > 0 {
-			return "", nil, badRequest("forward cannot be combined with text, media, reply_to or mentions")
+		if req.Text != "" || req.Media != nil || req.ReplyTo != "" || len(req.Mentions) > 0 || req.Preview != nil {
+			return "", nil, badRequest("forward cannot be combined with text, media, reply_to, mentions or preview")
 		}
 		msg, err := s.forwardCopy(ctx, in, req.Forward)
 		if err != nil {
@@ -312,6 +347,9 @@ func (s *Server) payload(ctx context.Context, in *manager.Instance, to wabin.JID
 	}
 	switch {
 	case req.Media != nil:
+		if req.Preview != nil {
+			return "", nil, badRequest("preview goes with text only")
+		}
 		mp, err := req.Media.media()
 		if err != nil {
 			return "", nil, err
@@ -325,6 +363,13 @@ func (s *Server) payload(ctx context.Context, in *manager.Instance, to wabin.JID
 		return "media", data, err
 	case req.Text != "":
 		msg := &wae2e.Message{Conversation: proto.String(req.Text)}
+		if req.Preview != nil {
+			ext, err := req.Preview.message(req.Text)
+			if err != nil {
+				return "", nil, err
+			}
+			msg = &wae2e.Message{ExtendedTextMessage: ext}
+		}
 		client.SetContext(msg, ci)
 		data, err = proto.Marshal(msg)
 		return "message", data, err
