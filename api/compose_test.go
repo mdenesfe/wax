@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"os"
+	"strings"
 	"testing"
 	"time"
 
@@ -69,6 +70,49 @@ func TestRepliesMentionsForwards(t *testing.T) {
 	if !ci.GetIsForwarded() || ci.GetForwardingScore() != 6 || ci.GetStanzaID() != "" || m.GetExtendedTextMessage().GetText() != "@905552222222 bak" {
 		t.Fatalf("forward %v", m)
 	}
+	// A reaction names the message it is for; an empty emoji takes it back.
+	m = queued(map[string]any{"to": chat, "react": map[string]any{"message_id": "M1", "emoji": "\U0001F932"}})
+	if r := m.GetReactionMessage(); r.GetKey().GetID() != "M1" || r.GetKey().GetRemoteJID() != chat || r.GetKey().GetFromMe() ||
+		r.GetKey().Participant != nil || r.GetText() != "\U0001F932" || r.GetSenderTimestampMS() == 0 {
+		t.Fatalf("reaction %v", m)
+	}
+	if r := queued(map[string]any{"to": chat, "react": map[string]any{"message_id": "M1", "emoji": ""}}).GetReactionMessage(); r == nil || r.GetText() != "" {
+		t.Fatalf("reaction removal %v", r)
+	}
+	e.ok("POST", "/v1/instances/ctx/messages", map[string]any{"to": chat, "text": "x", "react": map[string]any{"message_id": "M1", "emoji": "+"}}, http.StatusBadRequest)
+	e.ok("POST", "/v1/instances/ctx/messages", map[string]any{"to": chat, "react": map[string]any{"message_id": "nope", "emoji": "+"}}, http.StatusNotFound)
+	e.ok("POST", "/v1/instances/ctx/messages", map[string]any{"to": chat, "react": map[string]any{"message_id": "S1", "emoji": "+"}}, http.StatusBadRequest)
+	e.ok("POST", "/v1/instances/ctx/messages", map[string]any{"to": chat, "react": map[string]any{"message_id": "M1", "emoji": "this is not an emoji"}}, http.StatusBadRequest)
+	// A map pin, which can quote, and a contact card.
+	m = queued(map[string]any{"to": chat, "reply_to": "M1", "location": map[string]any{"latitude": 41.0082, "longitude": 28.9784, "name": "Merkez", "address": "Fatih"}})
+	if l := m.GetLocationMessage(); l.GetDegreesLatitude() != 41.0082 || l.GetDegreesLongitude() != 28.9784 || l.GetName() != "Merkez" ||
+		l.GetAddress() != "Fatih" || l.GetContextInfo().GetStanzaID() != "M1" {
+		t.Fatalf("location %v", m)
+	}
+	m = queued(map[string]any{"to": chat, "contact": map[string]any{"name": "Ali; Veli", "phone": "+90 555 222 22 22"}})
+	if c := m.GetContactMessage(); c.GetDisplayName() != "Ali; Veli" || !strings.Contains(c.GetVcard(), "FN:Ali\\; Veli\n") ||
+		!strings.Contains(c.GetVcard(), "waid=905552222222:+905552222222\n") {
+		t.Fatalf("contact %v", m)
+	}
+	e.ok("POST", "/v1/instances/ctx/messages", map[string]any{"to": chat, "location": map[string]any{"latitude": 91, "longitude": 28}}, http.StatusBadRequest)
+	e.ok("POST", "/v1/instances/ctx/messages", map[string]any{"to": chat, "text": "x", "location": map[string]any{"latitude": 41, "longitude": 28}}, http.StatusBadRequest)
+	e.ok("POST", "/v1/instances/ctx/messages", map[string]any{"to": chat, "contact": map[string]any{"name": "Ali", "phone": "12"}}, http.StatusBadRequest)
+	// An edit: only of a text we sent, and only while it is fresh. (In
+	// another chat, so the counts of this one stay as listed below.)
+	ours := func(id string, at time.Time) {
+		raw, _ := proto.Marshal(&wae2e.Message{Conversation: proto.String("yanlis")})
+		mustT(t, e.st.PutMessage(e.ctx, internal, &store.StoredMessage{Chat: ali, ID: id, Sender: ali, FromMe: true, SentAt: at, Type: "text", Content: raw, Source: "live"}))
+	}
+	ours("O1", time.Now())
+	ours("O2", time.Now().Add(-time.Hour))
+	m = queued(map[string]any{"to": ali, "edit": map[string]any{"message_id": "O1", "text": "dogru"}})
+	if pm := m.GetEditedMessage().GetMessage().GetProtocolMessage(); pm.GetType() != wae2e.ProtocolMessage_MESSAGE_EDIT || pm.GetKey().GetID() != "O1" ||
+		!pm.GetKey().GetFromMe() || pm.GetKey().GetRemoteJID() != ali || pm.GetEditedMessage().GetConversation() != "dogru" || pm.GetTimestampMS() == 0 {
+		t.Fatalf("edit %v", m)
+	}
+	e.ok("POST", "/v1/instances/ctx/messages", map[string]any{"to": chat, "edit": map[string]any{"message_id": "M1", "text": "x"}}, http.StatusBadRequest)
+	e.ok("POST", "/v1/instances/ctx/messages", map[string]any{"to": ali, "edit": map[string]any{"message_id": "O2", "text": "x"}}, http.StatusBadRequest)
+	e.ok("POST", "/v1/instances/ctx/messages", map[string]any{"to": ali, "text": "x", "edit": map[string]any{"message_id": "O1", "text": "x"}}, http.StatusBadRequest)
 	// What cannot be done.
 	e.ok("POST", "/v1/instances/ctx/messages", map[string]any{"to": ali, "forward": map[string]any{"chat": chat, "message_id": "V1"}}, http.StatusBadRequest)
 	e.ok("POST", "/v1/instances/ctx/messages", map[string]any{"to": chat, "text": "x", "reply_to": "S1"}, http.StatusBadRequest)

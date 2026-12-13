@@ -371,6 +371,44 @@ curl -X POST $WAX/v1/instances/main/messages -H "Authorization: Bearer $WAX_KEY"
   -d '{"to": "905550000003", "forward": {"chat": "905550000002@s.whatsapp.net", "message_id": "3EB0A1B2C3D4E5F6"}}'
 ```
 
+### Reactions
+
+`react` puts an emoji reaction on a message of the chat. The message must
+be one wax has stored. It cannot be combined with anything else. An account
+has one reaction per message: a new one replaces it, and an empty `emoji`
+takes it back.
+
+```bash
+curl -X POST $WAX/v1/instances/main/messages -H "Authorization: Bearer $WAX_KEY" -H "Content-Type: application/json" \
+  -d '{"to": "905550000002", "react": {"message_id": "3EB0A1B2C3D4E5F6", "emoji": "👍"}}'
+```
+
+### Locations and contact cards
+
+`location` sends a map pin, `contact` a contact card of one person with one
+phone number. Each goes alone, with at most `reply_to`. `name` and `address`
+of a location are the two lines under the map; the phone of a contact is
+given with its country code, and the card opens a chat with that number.
+
+```bash
+curl -X POST $WAX/v1/instances/main/messages -H "Authorization: Bearer $WAX_KEY" -H "Content-Type: application/json" \
+  -d '{"to": "905550000002", "location": {"latitude": 41.0082, "longitude": 28.9784, "name": "Office", "address": "Fatih, Istanbul"}}'
+
+curl -X POST $WAX/v1/instances/main/messages -H "Authorization: Bearer $WAX_KEY" -H "Content-Type: application/json" \
+  -d '{"to": "905550000002", "contact": {"name": "Ali Veli", "phone": "+90 555 000 00 03"}}'
+```
+
+### Edits
+
+`edit` replaces the text of a text message the instance sent, in the 15
+minutes after it was sent. It cannot be combined with anything else. The
+stored message takes the new text and is listed with `edited`.
+
+```bash
+curl -X POST $WAX/v1/instances/main/messages -H "Authorization: Bearer $WAX_KEY" -H "Content-Type: application/json" \
+  -d '{"to": "905550000002", "edit": {"message_id": "3EB0A1B2C3D4E5F6", "text": "The corrected text"}}'
+```
+
 ### Outbox status
 
 Messages go out in order, paced by the instance's `rate_per_minute`, while

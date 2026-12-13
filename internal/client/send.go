@@ -144,7 +144,7 @@ func (c *Client) sendDirect(ctx context.Context, s *session, to wabin.JID, id st
 	if len(participants) == 0 {
 		return nil, errors.New("client: message could not be encrypted for any device")
 	}
-	attrs := wabin.Attrs{"id": id, "type": messageType(msg), "to": to}
+	attrs := withEdit(wabin.Attrs{"id": id, "type": stanzaType(msg), "to": to}, msg)
 	if !peerPN.IsEmpty() {
 		attrs["peer_recipient_pn"] = peerPN
 	}
@@ -166,7 +166,7 @@ func (c *Client) sendDirect(ctx context.Context, s *session, to wabin.JID, id st
 	}
 	// Writing to someone gives them our privacy token (once a week).
 	// WhatsApp Web does not count edits and revokes as writing.
-	if msg.GetProtocolMessage() == nil {
+	if unwrapMessage(msg).GetProtocolMessage() == nil {
 		s.goSafe("issue-privacy-token", func() { c.issueToken(s.ctx, s, to) })
 	}
 	c.storeLiveMessage(ctx, to, ownDevice, id, true, res.Timestamp, "", msg)
@@ -231,7 +231,7 @@ func (c *Client) sendGroup(ctx context.Context, s *session, group wabin.JID, id 
 		return nil, err
 	}
 
-	attrs := wabin.Attrs{"id": id, "type": messageType(msg), "to": group, "phash": participantListHash(devices)}
+	attrs := withEdit(wabin.Attrs{"id": id, "type": stanzaType(msg), "to": group, "phash": participantListHash(devices)}, msg)
 	if gi.AddressingMode == "lid" {
 		attrs["addressing_mode"] = "lid"
 	}
@@ -346,8 +346,22 @@ func (c *Client) senderKeyTargets(ctx context.Context, group wabin.JID, targets 
 
 // withMediaType sets the "mediatype" attribute for media messages.
 func withMediaType(attrs wabin.Attrs, msg *wae2e.Message) wabin.Attrs {
-	if mt := mediaType(msg); mt != "" {
+	if mt := stanzaMediaType(msg); mt != "" {
 		attrs["mediatype"] = mt
+	}
+	return attrs
+}
+
+// withEdit sets the "edit" attribute: "1" on an edit of a text, "7" when
+// the sender takes something back (here: a reaction, with an empty emoji).
+// Without it the recipient shows the edit as nothing at all.
+func withEdit(attrs wabin.Attrs, msg *wae2e.Message) wabin.Attrs {
+	m := unwrapMessage(msg)
+	switch {
+	case m.GetProtocolMessage().GetType() == wae2e.ProtocolMessage_MESSAGE_EDIT && m.GetProtocolMessage().GetEditedMessage() != nil:
+		attrs["edit"] = "1"
+	case m.GetReactionMessage() != nil && m.GetReactionMessage().GetText() == "":
+		attrs["edit"] = "7"
 	}
 	return attrs
 }
@@ -384,7 +398,7 @@ func (s *session) sendMessageNode(ctx context.Context, n wabin.Node, id string, 
 	return res, nil
 }
 
-// messageType is the stanza "type" attribute.
+// messageType is the type a message is stored under.
 func messageType(m *wae2e.Message) string {
 	m = unwrapMessage(m)
 	switch {
@@ -394,6 +408,30 @@ func messageType(m *wae2e.Message) string {
 		return "media"
 	}
 	return "text"
+}
+
+// stanzaType is the stanza "type" attribute. A map pin and a contact card
+// travel as media there, though they carry no file.
+func stanzaType(m *wae2e.Message) string {
+	if stanzaMediaType(m) != "" {
+		return "media"
+	}
+	return messageType(m)
+}
+
+// stanzaMediaType is the "mediatype" attribute.
+func stanzaMediaType(m *wae2e.Message) string {
+	if mt := mediaType(m); mt != "" {
+		return mt
+	}
+	m = unwrapMessage(m)
+	switch {
+	case m.GetLocationMessage() != nil:
+		return "location"
+	case m.GetContactMessage() != nil:
+		return "vcard"
+	}
+	return ""
 }
 
 // mediaType is the "mediatype" attribute for media messages.

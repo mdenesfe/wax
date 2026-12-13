@@ -524,6 +524,8 @@ func Unwrap(m *wae2e.Message) (inner *wae2e.Message, viewOnce bool) {
 			next, viewOnce = m.GetViewOnceMessageV2Extension().GetMessage(), true
 		case m.GetDocumentWithCaptionMessage().GetMessage() != nil:
 			next = m.GetDocumentWithCaptionMessage().GetMessage()
+		case m.GetEditedMessage().GetMessage() != nil:
+			next = m.GetEditedMessage().GetMessage()
 		}
 		if next == nil {
 			break

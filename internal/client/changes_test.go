@@ -62,3 +62,37 @@ func TestHistoryChunkDropped(t *testing.T) {
 		t.Fatalf("%d chunks left after %d attempts (%v)", left, maxHistoryAttempts, err)
 	}
 }
+
+// TestStanzaAttrs: the attributes that tell the server and the recipient
+// what a message is. An edit sent without "edit" is dropped silently.
+func TestStanzaAttrs(t *testing.T) {
+	edit := &wae2e.Message{EditedMessage: &wae2e.FutureProofMessage{Message: &wae2e.Message{ProtocolMessage: &wae2e.ProtocolMessage{
+		Key: &wae2e.MessageKey{ID: proto.String("E1")}, Type: wae2e.ProtocolMessage_MESSAGE_EDIT.Enum(),
+		EditedMessage: &wae2e.Message{Conversation: proto.String("x")}}}}}
+	reaction := func(emoji string) *wae2e.Message {
+		return &wae2e.Message{ReactionMessage: &wae2e.ReactionMessage{Key: &wae2e.MessageKey{ID: proto.String("E1")}, Text: proto.String(emoji)}}
+	}
+	for name, c := range map[string]struct {
+		msg                  *wae2e.Message
+		typ, mediatype, edit string
+	}{
+		"text":             {&wae2e.Message{Conversation: proto.String("x")}, "text", "", ""},
+		"location":         {&wae2e.Message{LocationMessage: &wae2e.LocationMessage{}}, "media", "location", ""},
+		"contact":          {&wae2e.Message{ContactMessage: &wae2e.ContactMessage{}}, "media", "vcard", ""},
+		"image":            {&wae2e.Message{ImageMessage: &wae2e.ImageMessage{}}, "media", "image", ""},
+		"edit":             {edit, "text", "", "1"},
+		"reaction":         {reaction("+"), "reaction", "", ""},
+		"reaction removal": {reaction(""), "reaction", "", "7"},
+	} {
+		attrs := withEdit(withMediaType(wabin.Attrs{"type": stanzaType(c.msg)}, c.msg), c.msg)
+		mediatype, _ := attrs["mediatype"].(string)
+		editAttr, _ := attrs["edit"].(string)
+		if attrs["type"] != c.typ || mediatype != c.mediatype || editAttr != c.edit {
+			t.Errorf("%s: %v", name, attrs)
+		}
+	}
+	// A location and a contact are stored as text: they carry no file.
+	if got := messageType(&wae2e.Message{LocationMessage: &wae2e.LocationMessage{}}); got != "text" {
+		t.Errorf("stored type of a location: %s", got)
+	}
+}

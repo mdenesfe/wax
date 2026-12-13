@@ -10,6 +10,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"google.golang.org/protobuf/proto"
 
@@ -219,9 +220,105 @@ type sendRequest struct {
 	// Preview is the link preview card of a text message.
 	Preview *previewRequest `json:"preview"`
 	// Forward sends a copy of a stored message instead of text or media.
-	Forward  *forwardRequest `json:"forward"`
-	ClientID string          `json:"client_id"`
+	Forward *forwardRequest `json:"forward"`
+	// React sends an emoji reaction to a message of the chat instead of
+	// text or media; an empty emoji takes the reaction back.
+	React *manager.ReactionJSON `json:"react"`
+	// Location sends a map pin, Contact a contact card, in place of text
+	// or media.
+	Location *locationRequest `json:"location"`
+	Contact  *contactRequest  `json:"contact"`
+	// Edit replaces the text of a message we sent instead of sending one.
+	Edit     *editRequest `json:"edit"`
+	ClientID string       `json:"client_id"`
 }
+
+// alone reports an error when a request that says everything by itself
+// (a forward, a reaction, an edit) carries anything else.
+func (r *sendRequest) alone(what string) error {
+	n := 0
+	for _, set := range []bool{r.Text != "", r.Media != nil, r.ReplyTo != "", len(r.Mentions) > 0, r.Preview != nil,
+		r.Forward != nil, r.React != nil, r.Location != nil, r.Contact != nil, r.Edit != nil} {
+		if set {
+			n++
+		}
+	}
+	if n > 1 {
+		return badRequest(what + " cannot be combined with anything else")
+	}
+	return nil
+}
+
+// locationRequest is a map pin; name and address are the two lines shown
+// under the map.
+type locationRequest struct {
+	Latitude  float64 `json:"latitude"`
+	Longitude float64 `json:"longitude"`
+	Name      string  `json:"name"`
+	Address   string  `json:"address"`
+}
+
+const (
+	maxPlaceName    = 200
+	maxPlaceAddress = 500
+	maxContactName  = 100
+)
+
+func (l *locationRequest) message() (*wae2e.Message, error) {
+	if l.Latitude < -90 || l.Latitude > 90 || l.Longitude < -180 || l.Longitude > 180 || (l.Latitude == 0 && l.Longitude == 0) {
+		return nil, badRequest("location.latitude and location.longitude must be a place on the map")
+	}
+	if utf8.RuneCountInString(l.Name) > maxPlaceName || utf8.RuneCountInString(l.Address) > maxPlaceAddress {
+		return nil, badRequest("location.name or location.address is too long")
+	}
+	m := &wae2e.LocationMessage{DegreesLatitude: proto.Float64(l.Latitude), DegreesLongitude: proto.Float64(l.Longitude)}
+	if l.Name != "" {
+		m.Name = proto.String(l.Name)
+	}
+	if l.Address != "" {
+		m.Address = proto.String(l.Address)
+	}
+	return &wae2e.Message{LocationMessage: m}, nil
+}
+
+// contactRequest is a contact card of one person with one phone number.
+type contactRequest struct {
+	Name  string `json:"name"`
+	Phone string `json:"phone"`
+}
+
+// vcardEscape escapes a value for a vCard line.
+var vcardEscape = strings.NewReplacer(`\`, `\\`, `;`, `\;`, `,`, `\,`)
+
+func (c *contactRequest) message() (*wae2e.Message, error) {
+	name := strings.TrimSpace(c.Name)
+	if name == "" || utf8.RuneCountInString(name) > maxContactName || strings.ContainsAny(name, "\r\n") {
+		return nil, badRequest("contact.name is required, on one line")
+	}
+	digits := strings.Map(func(r rune) rune {
+		if r >= '0' && r <= '9' {
+			return r
+		}
+		return -1
+	}, c.Phone)
+	if len(digits) < 7 || len(digits) > 15 {
+		return nil, badRequest("contact.phone must be a phone number with its country code")
+	}
+	esc := vcardEscape.Replace(name)
+	// waid makes the card open a chat with the number.
+	vcard := "BEGIN:VCARD\nVERSION:3.0\nN:;" + esc + ";;;\nFN:" + esc +
+		"\nTEL;type=CELL;type=VOICE;waid=" + digits + ":+" + digits + "\nEND:VCARD"
+	return &wae2e.Message{ContactMessage: &wae2e.ContactMessage{DisplayName: proto.String(name), Vcard: proto.String(vcard)}}, nil
+}
+
+// editRequest names one of our text messages and its new text.
+type editRequest struct {
+	MessageID string `json:"message_id"`
+	Text      string `json:"text"`
+}
+
+// editWindow is how long after sending WhatsApp accepts an edit.
+const editWindow = 15 * time.Minute
 
 // forwardRequest names a stored message to forward.
 type forwardRequest struct {
@@ -330,16 +427,31 @@ func (m *mediaRequest) media() (*manager.MediaPayload, error) {
 // payload builds the outbox item for a send request: a forwarded copy, or
 // text or media with its reply and mention context.
 func (s *Server) payload(ctx context.Context, in *manager.Instance, to wabin.JID, req *sendRequest) (kind string, data []byte, err error) {
-	if req.Forward != nil {
-		if req.Text != "" || req.Media != nil || req.ReplyTo != "" || len(req.Mentions) > 0 || req.Preview != nil {
-			return "", nil, badRequest("forward cannot be combined with text, media, reply_to, mentions or preview")
+	if req.React != nil || req.Forward != nil || req.Edit != nil {
+		var msg *wae2e.Message
+		switch {
+		case req.React != nil:
+			if err = req.alone("react"); err == nil {
+				msg, err = s.reaction(ctx, in, to, req.React)
+			}
+		case req.Forward != nil:
+			if err = req.alone("forward"); err == nil {
+				msg, err = s.forwardCopy(ctx, in, req.Forward)
+			}
+		default:
+			if err = req.alone("edit"); err == nil {
+				msg, err = s.edit(ctx, in, to, req.Edit)
+			}
 		}
-		msg, err := s.forwardCopy(ctx, in, req.Forward)
 		if err != nil {
 			return "", nil, err
 		}
 		data, err = proto.Marshal(msg)
 		return "message", data, err
+	}
+	if (req.Location != nil || req.Contact != nil) &&
+		(req.Text != "" || req.Media != nil || req.Preview != nil || (req.Location != nil && req.Contact != nil)) {
+		return "", nil, badRequest("location and contact go alone, with at most reply_to")
 	}
 	ci, err := s.replyContext(ctx, in, to, req)
 	if err != nil {
@@ -373,8 +485,76 @@ func (s *Server) payload(ctx context.Context, in *manager.Instance, to wabin.JID
 		client.SetContext(msg, ci)
 		data, err = proto.Marshal(msg)
 		return "message", data, err
+	case req.Location != nil, req.Contact != nil:
+		var msg *wae2e.Message
+		if req.Location != nil {
+			msg, err = req.Location.message()
+		} else {
+			msg, err = req.Contact.message()
+		}
+		if err != nil {
+			return "", nil, err
+		}
+		client.SetContext(msg, ci)
+		data, err = proto.Marshal(msg)
+		return "message", data, err
 	}
-	return "", nil, badRequest("text, media or forward is required")
+	return "", nil, badRequest("text, media, location, contact, forward, react or edit is required")
+}
+
+// edit builds the edit of one of our own text messages. WhatsApp applies
+// it only for a while after the message was sent.
+func (s *Server) edit(ctx context.Context, in *manager.Instance, to wabin.JID, e *editRequest) (*wae2e.Message, error) {
+	if e.MessageID == "" || strings.TrimSpace(e.Text) == "" {
+		return nil, badRequest("edit.message_id and edit.text are required")
+	}
+	q, err := s.store.GetMessage(ctx, in.ID, to.String(), e.MessageID)
+	if err != nil {
+		return nil, err
+	}
+	if !q.FromMe || q.Type != "text" {
+		return nil, badRequest("only a text message we sent can be edited")
+	}
+	if time.Since(q.SentAt) > editWindow {
+		return nil, badRequest("the message is too old to edit")
+	}
+	return &wae2e.Message{EditedMessage: &wae2e.FutureProofMessage{Message: &wae2e.Message{ProtocolMessage: &wae2e.ProtocolMessage{
+		Key:           &wae2e.MessageKey{RemoteJID: proto.String(to.String()), FromMe: proto.Bool(true), ID: proto.String(q.ID)},
+		Type:          wae2e.ProtocolMessage_MESSAGE_EDIT.Enum(),
+		EditedMessage: &wae2e.Message{Conversation: proto.String(e.Text)},
+		TimestampMS:   proto.Int64(time.Now().UnixMilli()),
+	}}}}, nil
+}
+
+// maxReaction bounds a reaction: one emoji, which can be several code
+// points (skin tone, joined sequences).
+const maxReaction = 16
+
+// reaction builds the reaction to a stored message of the chat. The key
+// names the message as WhatsApp does: whose it is and, in a group, who
+// sent it.
+func (s *Server) reaction(ctx context.Context, in *manager.Instance, to wabin.JID, r *manager.ReactionJSON) (*wae2e.Message, error) {
+	if r.MessageID == "" {
+		return nil, badRequest("react.message_id is required")
+	}
+	if utf8.RuneCountInString(r.Emoji) > maxReaction {
+		return nil, badRequest("react.emoji must be one emoji")
+	}
+	q, err := s.store.GetMessage(ctx, in.ID, to.String(), r.MessageID)
+	if err != nil {
+		return nil, err
+	}
+	if _, err := storedContent(q); err != nil {
+		return nil, err
+	}
+	key := &wae2e.MessageKey{RemoteJID: proto.String(to.String()), FromMe: proto.Bool(q.FromMe), ID: proto.String(q.ID)}
+	if to.Server == wabin.ServerGroup && !q.FromMe {
+		if p := quotedAuthor(in, q); p != "" {
+			key.Participant = proto.String(p)
+		}
+	}
+	return &wae2e.Message{ReactionMessage: &wae2e.ReactionMessage{Key: key, Text: proto.String(r.Emoji),
+		SenderTimestampMS: proto.Int64(time.Now().UnixMilli())}}, nil
 }
 
 // replyContext builds the context of a reply and/or mentions (nil when

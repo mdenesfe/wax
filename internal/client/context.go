@@ -44,6 +44,10 @@ func SetContext(m *wae2e.Message, ci *wae2e.ContextInfo) bool {
 		m.DocumentMessage.ContextInfo = ci
 	case m.StickerMessage != nil:
 		m.StickerMessage.ContextInfo = ci
+	case m.LocationMessage != nil:
+		m.LocationMessage.ContextInfo = ci
+	case m.ContactMessage != nil:
+		m.ContactMessage.ContextInfo = ci
 	default:
 		return false
 	}

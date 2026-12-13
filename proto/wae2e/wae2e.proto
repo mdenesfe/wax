@@ -16,6 +16,8 @@ message Message {
 	optional string                       conversation                 = 1;
 	optional SenderKeyDistributionMessage senderKeyDistributionMessage = 2;
 	optional ImageMessage                 imageMessage                 = 3;
+	optional ContactMessage               contactMessage               = 4;
+	optional LocationMessage              locationMessage              = 5;
 	optional ExtendedTextMessage          extendedTextMessage          = 6;
 	optional DocumentMessage              documentMessage              = 7;
 	optional AudioMessage                 audioMessage                 = 8;
@@ -270,6 +272,22 @@ message StickerMessage {
 	optional int64       mediaKeyTimestamp = 10;
 	optional bool        isAnimated        = 13;
 	optional ContextInfo contextInfo       = 17;
+}
+
+// A contact card: the name shown on the bubble and the vCard behind it.
+message ContactMessage {
+	optional string      displayName = 1;
+	optional string      vcard       = 16;
+	optional ContextInfo contextInfo = 17;
+}
+
+// A map pin; name and address are the two lines under the map.
+message LocationMessage {
+	optional double      degreesLatitude  = 1;
+	optional double      degreesLongitude = 2;
+	optional string      name             = 3;
+	optional string      address          = 4;
+	optional ContextInfo contextInfo      = 17;
 }
 
 message ReactionMessage {

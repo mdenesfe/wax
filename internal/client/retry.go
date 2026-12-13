@@ -195,7 +195,7 @@ func (s *session) handleRetryReceipt(n *wabin.Node, r *Receipt) error {
 	if err != nil {
 		return err
 	}
-	attrs := wabin.Attrs{"to": n.Attrs["from"], "type": messageType(msg), "id": msgID, "t": retry.Attrs["t"]}.
+	attrs := withEdit(wabin.Attrs{"to": n.Attrs["from"], "type": stanzaType(msg), "id": msgID, "t": retry.Attrs["t"]}, msg).
 		CopyFrom(n.Attrs, "participant", "recipient")
 	if !isGroup {
 		attrs["device_fanout"] = "false"

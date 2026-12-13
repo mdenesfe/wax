@@ -5201,13 +5201,25 @@
           },
           "forward": {
             "$ref": "#/components/schemas/ForwardRequest"
+          },
+          "react": {
+            "$ref": "#/components/schemas/Reaction"
+          },
+          "location": {
+            "$ref": "#/components/schemas/LocationRequest"
+          },
+          "contact": {
+            "$ref": "#/components/schemas/ContactRequest"
+          },
+          "edit": {
+            "$ref": "#/components/schemas/EditRequest"
           }
         },
         "additionalProperties": false,
         "required": [
           "to"
         ],
-        "description": "Exactly one of text, media or forward. reply_to and mentions go with text or media, preview with text."
+        "description": "Exactly one of text, media, location, contact, forward, react or edit. reply_to and mentions go with text, media, location or contact; preview with text. react is an emoji reaction to a stored message of the chat; an empty emoji takes it back. edit replaces the text of a message this instance sent."
       },
       "LinkPreview": {
         "type": "object",
@@ -5575,6 +5587,71 @@
         "required": [
           "kind",
           "download"
+        ]
+      },
+      "LocationRequest": {
+        "type": "object",
+        "description": "A map pin. name and address are the two lines under the map.",
+        "properties": {
+          "latitude": {
+            "type": "number",
+            "minimum": -90,
+            "maximum": 90
+          },
+          "longitude": {
+            "type": "number",
+            "minimum": -180,
+            "maximum": 180
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "address": {
+            "type": "string",
+            "maxLength": 500
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "latitude",
+          "longitude"
+        ]
+      },
+      "ContactRequest": {
+        "type": "object",
+        "description": "A contact card of one person with one phone number.",
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "phone": {
+            "type": "string",
+            "description": "With the country code; anything but digits is ignored."
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "phone"
+        ]
+      },
+      "EditRequest": {
+        "type": "object",
+        "description": "The new text of a text message this instance sent at most 15 minutes ago.",
+        "properties": {
+          "message_id": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "message_id",
+          "text"
         ]
       },
       "Reaction": {
