@@ -2,9 +2,11 @@ package manager
 
 import (
 	"encoding/base64"
+	"strings"
 	"time"
 
 	"google.golang.org/protobuf/encoding/protojson"
+	"google.golang.org/protobuf/encoding/protowire"
 
 	"github.com/mdenesfe/wax/internal/client"
 	"github.com/mdenesfe/wax/internal/pairing"
@@ -43,7 +45,18 @@ type MessageJSON struct {
 	Text           string        `json:"text,omitempty"`
 	Media          *MediaJSON    `json:"media,omitempty"`
 	Reaction       *ReactionJSON `json:"reaction,omitempty"`
-	QuotedID       string        `json:"quoted_id,omitempty"`
+	// Preview is the link card of a text message, as its sender attached it.
+	Preview *PreviewJSON `json:"preview,omitempty"`
+	// Contacts are the cards of a contact message (type contact).
+	Contacts []ContactCardJSON `json:"contacts,omitempty"`
+	// Location is the pin of a location message (type location).
+	Location *LocationJSON `json:"location,omitempty"`
+	// Poll is the question and options of a poll (type poll).
+	Poll *PollJSON `json:"poll,omitempty"`
+	// Unsupported names content a person sees in WhatsApp that is not
+	// described here, by its WhatsApp name (type unsupported).
+	Unsupported string `json:"unsupported,omitempty"`
+	QuotedID    string `json:"quoted_id,omitempty"`
 	// Quoted is the message this one replies to, as the sender quoted it.
 	Quoted *QuotedJSON `json:"quoted,omitempty"`
 	// Mentions are the users tagged in the text (which contains "@<user>"
@@ -68,6 +81,40 @@ type MediaJSON struct {
 	Seconds    uint32 `json:"seconds,omitempty"`  // audio and video length
 	Waveform   []byte `json:"waveform,omitempty"` // voice notes: 64 levels 0-100
 	Download   string `json:"download"`
+}
+
+// PreviewJSON is the link card of a text message. WhatsApp does not build
+// the card on the receiving side: these are the values the sender attached.
+type PreviewJSON struct {
+	URL         string `json:"url"`
+	Title       string `json:"title,omitempty"`
+	Description string `json:"description,omitempty"`
+	Thumbnail   []byte `json:"thumbnail_base64,omitempty"` // a small JPEG
+}
+
+// ContactCardJSON is one contact card: the name on the bubble and the
+// phone numbers of its vCard, as written there.
+type ContactCardJSON struct {
+	Name   string   `json:"name,omitempty"`
+	Phones []string `json:"phones,omitempty"`
+}
+
+// LocationJSON is a map pin. Live is set for a position shared live: the
+// pin is where the sender was when sharing started.
+type LocationJSON struct {
+	Latitude  float64 `json:"latitude"`
+	Longitude float64 `json:"longitude"`
+	Name      string  `json:"name,omitempty"`
+	Address   string  `json:"address,omitempty"`
+	Live      bool    `json:"live,omitempty"`
+}
+
+// PollJSON is a poll as it was created. Votes are not included.
+type PollJSON struct {
+	Name    string   `json:"name"`
+	Options []string `json:"options"`
+	// Selectable is how many options a person may pick; 0 means any number.
+	Selectable uint32 `json:"selectable,omitempty"`
 }
 
 // PersonJSON is a user; message listings add what is known about it.
@@ -148,9 +195,92 @@ func mediaOf(m *wae2e.Message) (string, mediaMessage) {
 	return "", nil
 }
 
+// describePreview returns the link card of a text message, if it has one.
+func describePreview(x *wae2e.ExtendedTextMessage) *PreviewJSON {
+	if x.GetMatchedText() == "" || (x.GetTitle() == "" && x.GetDescription() == "") {
+		return nil
+	}
+	return &PreviewJSON{URL: x.GetMatchedText(), Title: x.GetTitle(), Description: x.GetDescription(), Thumbnail: x.GetJPEGThumbnail()}
+}
+
+// vcardUnescape undoes the escaping of a vCard value.
+var vcardUnescape = strings.NewReplacer(`\\`, `\`, `\;`, `;`, `\,`, `,`, `\n`, " ", `\N`, " ")
+
+// describeContact reads the name and phone numbers of a contact card. The
+// name on the bubble wins over the one in the vCard.
+func describeContact(c *wae2e.ContactMessage) ContactCardJSON {
+	out := ContactCardJSON{Name: strings.TrimSpace(c.GetDisplayName())}
+	for _, line := range strings.Split(c.GetVcard(), "\n") {
+		key, value, ok := strings.Cut(strings.TrimSpace(line), ":")
+		value = strings.TrimSpace(value)
+		if !ok || value == "" {
+			continue
+		}
+		// A property is "NAME;param=..." and may carry a group prefix ("item1.TEL").
+		name, _, _ := strings.Cut(key, ";")
+		if i := strings.LastIndexByte(name, '.'); i >= 0 {
+			name = name[i+1:]
+		}
+		switch strings.ToUpper(name) {
+		case "TEL":
+			out.Phones = append(out.Phones, value)
+		case "FN":
+			if out.Name == "" {
+				out.Name = vcardUnescape.Replace(value)
+			}
+		}
+	}
+	return out
+}
+
+// pollOf returns the poll of m, whichever version carries it.
+func pollOf(m *wae2e.Message) *wae2e.PollCreationMessage {
+	for _, p := range []*wae2e.PollCreationMessage{m.GetPollCreationMessage(), m.GetPollCreationMessageV2(),
+		m.GetPollCreationMessageV3(), m.GetPollCreationMessageV5(), m.GetPollCreationMessageV6()} {
+		if p != nil {
+			return p
+		}
+	}
+	return nil
+}
+
+// unsupportedKinds are contents a person sees in WhatsApp that are not
+// described here, by their field number in WAWebProtobufsE2E.Message.
+// Contents nobody sees as a message (votes, keys, pins) are left out.
+var unsupportedKinds = map[protowire.Number]string{
+	14: "highlyStructuredMessage", 16: "sendPaymentMessage", 22: "requestPaymentMessage", 25: "templateMessage",
+	28: "groupInviteMessage", 29: "templateButtonReplyMessage", 30: "productMessage", 36: "listMessage",
+	38: "orderMessage", 39: "listResponseMessage", 42: "buttonsMessage", 43: "buttonsResponseMessage",
+	45: "interactiveMessage", 48: "interactiveResponseMessage", 66: "ptvMessage", 75: "eventMessage",
+	86: "stickerPackMessage", 93: "pollCreationMessageV4",
+}
+
+// unsupportedKind names the first content of m listed in unsupportedKinds.
+// Such content is not declared in the schema, so it is among the unknown
+// fields.
+func unsupportedKind(m *wae2e.Message) string {
+	b := m.ProtoReflect().GetUnknown()
+	for len(b) > 0 {
+		num, typ, n := protowire.ConsumeTag(b)
+		if n < 0 {
+			return ""
+		}
+		b = b[n:]
+		if n = protowire.ConsumeFieldValue(num, typ, b); n < 0 {
+			return ""
+		}
+		b = b[n:]
+		if name, ok := unsupportedKinds[num]; ok {
+			return name
+		}
+	}
+	return ""
+}
+
 // DescribeMessage builds the content fields of a message's JSON view
-// (type, text, media, reaction, reply, mentions, forwarding, view once);
-// the caller adds the envelope (id, chat, sender, time).
+// (type, text, media, link card, contact cards, location, poll, reaction,
+// reply, mentions, forwarding, view once); the caller adds the envelope
+// (id, chat, sender, time).
 func DescribeMessage(instance string, chat wabin.JID, id string, m *wae2e.Message) MessageJSON {
 	m, viewOnce := client.Unwrap(m)
 	out := MessageJSON{Type: "text", ViewOnce: viewOnce}
@@ -160,7 +290,36 @@ func DescribeMessage(instance string, chat wabin.JID, id string, m *wae2e.Messag
 		out.Text = m.GetConversation()
 	case m.GetExtendedTextMessage() != nil:
 		out.Text = m.GetExtendedTextMessage().GetText()
+		out.Preview = describePreview(m.GetExtendedTextMessage())
 		ci = m.GetExtendedTextMessage().GetContextInfo()
+	case m.GetContactMessage() != nil:
+		out.Type = "contact"
+		out.Contacts = []ContactCardJSON{describeContact(m.GetContactMessage())}
+		ci = m.GetContactMessage().GetContextInfo()
+	case m.GetContactsArrayMessage() != nil:
+		out.Type = "contact"
+		for _, c := range m.GetContactsArrayMessage().GetContacts() {
+			out.Contacts = append(out.Contacts, describeContact(c))
+		}
+		ci = m.GetContactsArrayMessage().GetContextInfo()
+	case m.GetLocationMessage() != nil:
+		x := m.GetLocationMessage()
+		out.Type = "location"
+		out.Location = &LocationJSON{Latitude: x.GetDegreesLatitude(), Longitude: x.GetDegreesLongitude(), Name: x.GetName(), Address: x.GetAddress()}
+		ci = x.GetContextInfo()
+	case m.GetLiveLocationMessage() != nil:
+		x := m.GetLiveLocationMessage()
+		out.Type, out.Text = "location", x.GetCaption()
+		out.Location = &LocationJSON{Latitude: x.GetDegreesLatitude(), Longitude: x.GetDegreesLongitude(), Live: true}
+		ci = x.GetContextInfo()
+	case pollOf(m) != nil:
+		x := pollOf(m)
+		out.Type = "poll"
+		out.Poll = &PollJSON{Name: x.GetName(), Options: make([]string, 0, len(x.GetOptions())), Selectable: x.GetSelectableOptionsCount()}
+		for _, o := range x.GetOptions() {
+			out.Poll.Options = append(out.Poll.Options, o.GetOptionName())
+		}
+		ci = x.GetContextInfo()
 	case m.GetReactionMessage() != nil:
 		out.Type = "reaction"
 		out.Reaction = &ReactionJSON{MessageID: m.GetReactionMessage().GetKey().GetID(), Emoji: m.GetReactionMessage().GetText()}
@@ -182,6 +341,11 @@ func DescribeMessage(instance string, chat wabin.JID, id string, m *wae2e.Messag
 		}
 		out.Media.Waveform = m.GetAudioMessage().GetWaveform()
 		ci = x.GetContextInfo()
+	}
+	if out.Type == "text" && out.Text == "" {
+		if kind := unsupportedKind(m); kind != "" {
+			out.Type, out.Unsupported = "unsupported", kind
+		}
 	}
 	describeContext(&out, instance, chat, ci)
 	return out

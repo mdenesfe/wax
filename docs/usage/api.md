@@ -464,6 +464,8 @@ Here `{chat}` is a chat JID. A contact's chat may exist under both its
 phone-number JID and its LID; the listing returns both together.
 
 In listings, `type` is the stored type (so voice notes appear as `ptt`).
+Contact cards, map pins and polls are stored as `text`: tell them apart by
+their `contacts`, `location` and `poll` fields.
 Otherwise messages have the same shape as the `message` webhook (`id`, `chat`,
 `sender`, `from_me`, `timestamp`, `type`, `text`, `media`, `quoted`,
 `mentions`, `forwarded`, `view_once`, `stub` for system messages, and so

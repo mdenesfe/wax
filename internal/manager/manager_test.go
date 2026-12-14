@@ -9,9 +9,11 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
+	"google.golang.org/protobuf/encoding/protowire"
 	"google.golang.org/protobuf/proto"
 
 	"github.com/mdenesfe/wax/internal/client"
@@ -81,6 +83,86 @@ func TestDescribeMessage(t *testing.T) {
 				t.Fatalf("file name %q", media.FileName)
 			}
 		})
+	}
+}
+
+func TestDescribeMessageCards(t *testing.T) {
+	chat := wabin.JID{User: "905550000000", Server: wabin.ServerUser}
+	describe := func(m *wae2e.Message) MessageJSON { return DescribeMessage("inst", chat, "ID1", m) }
+
+	link := describe(&wae2e.Message{ExtendedTextMessage: &wae2e.ExtendedTextMessage{Text: proto.String("see https://example.org/a"),
+		MatchedText: proto.String("https://example.org/a"), Title: proto.String("A page"), Description: proto.String("About"), JPEGThumbnail: []byte{0xff, 0xd8}}})
+	if link.Type != "text" || link.Preview == nil || link.Preview.URL != "https://example.org/a" || link.Preview.Title != "A page" ||
+		link.Preview.Description != "About" || len(link.Preview.Thumbnail) != 2 {
+		t.Fatalf("link card = %+v (type %s)", link.Preview, link.Type)
+	}
+	if b, _ := json.Marshal(link.Preview); !strings.Contains(string(b), `"thumbnail_base64":"/9g="`) {
+		t.Fatalf("thumbnail is not base64 in JSON: %s", b)
+	}
+	// A reply is an extended text message too, without a card.
+	if d := describe(&wae2e.Message{ExtendedTextMessage: &wae2e.ExtendedTextMessage{Text: proto.String("re")}}); d.Preview != nil {
+		t.Fatalf("plain text got a card: %+v", d.Preview)
+	}
+
+	vcard := "BEGIN:VCARD\r\nVERSION:3.0\r\nN:;Ay\\, Zeynep;;;\r\nFN:Ay\\, Zeynep\r\nitem1.TEL;waid=905551112233:+90 555 111 22 33\r\nTEL;type=WORK:0212 000 00 00\r\nEND:VCARD"
+	contact := describe(&wae2e.Message{ContactMessage: &wae2e.ContactMessage{DisplayName: proto.String("Zeynep"), Vcard: proto.String(vcard),
+		ContextInfo: &wae2e.ContextInfo{StanzaID: proto.String("Q1")}}})
+	if contact.Type != "contact" || contact.QuotedID != "Q1" || len(contact.Contacts) != 1 || contact.Contacts[0].Name != "Zeynep" ||
+		!slices.Equal(contact.Contacts[0].Phones, []string{"+90 555 111 22 33", "0212 000 00 00"}) {
+		t.Fatalf("contact = %+v (type %s)", contact.Contacts, contact.Type)
+	}
+	// Without a name on the bubble, the vCard's name is used.
+	many := describe(&wae2e.Message{ContactsArrayMessage: &wae2e.ContactsArrayMessage{Contacts: []*wae2e.ContactMessage{
+		{Vcard: proto.String(vcard)}, {DisplayName: proto.String("Ali")}}}})
+	if many.Type != "contact" || len(many.Contacts) != 2 || many.Contacts[0].Name != "Ay, Zeynep" || many.Contacts[1].Name != "Ali" || many.Contacts[1].Phones != nil {
+		t.Fatalf("contacts = %+v", many.Contacts)
+	}
+
+	pin := describe(&wae2e.Message{LocationMessage: &wae2e.LocationMessage{DegreesLatitude: proto.Float64(41.01), DegreesLongitude: proto.Float64(28.97),
+		Name: proto.String("Office"), Address: proto.String("Fatih")}})
+	if pin.Type != "location" || pin.Location == nil || pin.Location.Latitude != 41.01 || pin.Location.Longitude != 28.97 ||
+		pin.Location.Name != "Office" || pin.Location.Address != "Fatih" || pin.Location.Live {
+		t.Fatalf("location = %+v (type %s)", pin.Location, pin.Type)
+	}
+	live := describe(&wae2e.Message{LiveLocationMessage: &wae2e.LiveLocationMessage{DegreesLatitude: proto.Float64(1), DegreesLongitude: proto.Float64(2), Caption: proto.String("here")}})
+	if live.Type != "location" || live.Location == nil || !live.Location.Live || live.Text != "here" {
+		t.Fatalf("live location = %+v (text %q)", live.Location, live.Text)
+	}
+
+	poll := &wae2e.PollCreationMessage{Name: proto.String("When?"), SelectableOptionsCount: proto.Uint32(1),
+		Options: []*wae2e.PollCreationMessage_Option{{OptionName: proto.String("Sat")}, {OptionName: proto.String("Sun")}}}
+	for name, m := range map[string]*wae2e.Message{"v1": {PollCreationMessage: poll}, "v3": {PollCreationMessageV3: poll}, "v6": {PollCreationMessageV6: poll}} {
+		d := describe(m)
+		if d.Type != "poll" || d.Poll == nil || d.Poll.Name != "When?" || d.Poll.Selectable != 1 || !slices.Equal(d.Poll.Options, []string{"Sat", "Sun"}) {
+			t.Fatalf("poll %s = %+v (type %s)", name, d.Poll, d.Type)
+		}
+	}
+}
+
+// Content the schema does not declare stays among the unknown fields; a
+// kind a person sees is named, one nobody sees (a poll vote) is not.
+func TestDescribeMessageUnsupported(t *testing.T) {
+	chat := wabin.JID{User: "905550000000", Server: wabin.ServerUser}
+	undeclared := func(field protowire.Number) *wae2e.Message {
+		b := protowire.AppendTag(nil, field, protowire.BytesType)
+		b = protowire.AppendBytes(b, []byte{0x0a, 0x01, 'x'})
+		var m wae2e.Message
+		if err := proto.Unmarshal(b, &m); err != nil {
+			t.Fatal(err)
+		}
+		return &m
+	}
+	if d := DescribeMessage("inst", chat, "ID1", undeclared(28)); d.Type != "unsupported" || d.Unsupported != "groupInviteMessage" {
+		t.Fatalf("group invite = (%q, %q)", d.Type, d.Unsupported)
+	}
+	if d := DescribeMessage("inst", chat, "ID1", undeclared(50)); d.Type != "text" || d.Unsupported != "" {
+		t.Fatalf("poll vote = (%q, %q)", d.Type, d.Unsupported)
+	}
+	// Known content wins: a text message that also carries undeclared content stays text.
+	m := undeclared(28)
+	m.Conversation = proto.String("hi")
+	if d := DescribeMessage("inst", chat, "ID1", m); d.Type != "text" || d.Unsupported != "" {
+		t.Fatalf("text with extra content = (%q, %q)", d.Type, d.Unsupported)
 	}
 }
 

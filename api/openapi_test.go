@@ -96,6 +96,7 @@ func TestOpenAPIContract(t *testing.T) {
 		"GroupInfo": groupJSON{}, "GroupParticipant": participantJSON{},
 		"WebhookEnvelope": manager.Envelope{}, "ForwardRequest": forwardRequest{}, "LocationRequest": locationRequest{}, "ContactRequest": contactRequest{},
 		"EditRequest": editRequest{}, "LinkPreview": previewRequest{},
+		"MessagePreview": manager.PreviewJSON{}, "ContactCard": manager.ContactCardJSON{}, "MessageLocation": manager.LocationJSON{}, "Poll": manager.PollJSON{},
 		"Person": manager.PersonJSON{}, "Quoted": manager.QuotedJSON{}, "Stub": manager.StubJSON{}, "GroupSummary": groupSummary{},
 		"Profile": profileJSON{}, "GroupRef": groupRef{}, "Business": client.Business{}, "BusinessHours": client.BusinessHours{},
 		"ChatUpdate": manager.ChatUpdateJSON{}, "PhoneCheckRequest": phoneCheckRequest{}, "PhoneCheck": phoneCheckJSON{},

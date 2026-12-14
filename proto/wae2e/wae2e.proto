@@ -23,16 +23,24 @@ message Message {
 	optional AudioMessage                 audioMessage                 = 8;
 	optional VideoMessage                 videoMessage                 = 9;
 	optional ProtocolMessage              protocolMessage              = 12;
+	optional ContactsArrayMessage         contactsArrayMessage         = 13;
+	optional LiveLocationMessage          liveLocationMessage          = 18;
 	optional StickerMessage               stickerMessage               = 26;
 	optional DeviceSentMessage            deviceSentMessage            = 31;
 	optional MessageContextInfo           messageContextInfo           = 35;
 	optional FutureProofMessage           viewOnceMessage              = 37;
 	optional FutureProofMessage           ephemeralMessage             = 40;
 	optional ReactionMessage              reactionMessage              = 46;
+	optional PollCreationMessage          pollCreationMessage          = 49;
 	optional FutureProofMessage           documentWithCaptionMessage   = 53;
 	optional FutureProofMessage           viewOnceMessageV2            = 55;
 	optional FutureProofMessage           editedMessage                = 58;
 	optional FutureProofMessage           viewOnceMessageV2Extension   = 59;
+	// Later poll versions carry the same content under their own field.
+	optional PollCreationMessage          pollCreationMessageV2        = 60;
+	optional PollCreationMessage          pollCreationMessageV3        = 64;
+	optional PollCreationMessage          pollCreationMessageV5        = 111;
+	optional PollCreationMessage          pollCreationMessageV6        = 119;
 }
 
 message FutureProofMessage {
@@ -281,6 +289,13 @@ message ContactMessage {
 	optional ContextInfo contextInfo = 17;
 }
 
+// Several contact cards in one bubble.
+message ContactsArrayMessage {
+	optional string         displayName = 1;
+	repeated ContactMessage contacts    = 2;
+	optional ContextInfo    contextInfo = 17;
+}
+
 // A map pin; name and address are the two lines under the map.
 message LocationMessage {
 	optional double      degreesLatitude  = 1;
@@ -288,6 +303,28 @@ message LocationMessage {
 	optional string      name             = 3;
 	optional string      address          = 4;
 	optional ContextInfo contextInfo      = 17;
+}
+
+// A position shared live: this message is where the sender was when
+// sharing started.
+message LiveLocationMessage {
+	optional double      degreesLatitude  = 1;
+	optional double      degreesLongitude = 2;
+	optional string      caption          = 6;
+	optional ContextInfo contextInfo      = 17;
+}
+
+// A poll: the question and its options. Votes arrive separately,
+// encrypted, and are not read.
+message PollCreationMessage {
+	message Option {
+		optional string optionName = 1;
+	}
+	optional string      name                   = 2;
+	repeated Option      options                = 3;
+	// How many options a person may pick; 0 means any number.
+	optional uint32      selectableOptionsCount = 4;
+	optional ContextInfo contextInfo            = 5;
 }
 
 message ReactionMessage {

@@ -281,18 +281,26 @@ type Message struct {
 	AudioMessage                 *AudioMessage                 `protobuf:"bytes,8,opt,name=audioMessage" json:"audioMessage,omitempty"`
 	VideoMessage                 *VideoMessage                 `protobuf:"bytes,9,opt,name=videoMessage" json:"videoMessage,omitempty"`
 	ProtocolMessage              *ProtocolMessage              `protobuf:"bytes,12,opt,name=protocolMessage" json:"protocolMessage,omitempty"`
+	ContactsArrayMessage         *ContactsArrayMessage         `protobuf:"bytes,13,opt,name=contactsArrayMessage" json:"contactsArrayMessage,omitempty"`
+	LiveLocationMessage          *LiveLocationMessage          `protobuf:"bytes,18,opt,name=liveLocationMessage" json:"liveLocationMessage,omitempty"`
 	StickerMessage               *StickerMessage               `protobuf:"bytes,26,opt,name=stickerMessage" json:"stickerMessage,omitempty"`
 	DeviceSentMessage            *DeviceSentMessage            `protobuf:"bytes,31,opt,name=deviceSentMessage" json:"deviceSentMessage,omitempty"`
 	MessageContextInfo           *MessageContextInfo           `protobuf:"bytes,35,opt,name=messageContextInfo" json:"messageContextInfo,omitempty"`
 	ViewOnceMessage              *FutureProofMessage           `protobuf:"bytes,37,opt,name=viewOnceMessage" json:"viewOnceMessage,omitempty"`
 	EphemeralMessage             *FutureProofMessage           `protobuf:"bytes,40,opt,name=ephemeralMessage" json:"ephemeralMessage,omitempty"`
 	ReactionMessage              *ReactionMessage              `protobuf:"bytes,46,opt,name=reactionMessage" json:"reactionMessage,omitempty"`
+	PollCreationMessage          *PollCreationMessage          `protobuf:"bytes,49,opt,name=pollCreationMessage" json:"pollCreationMessage,omitempty"`
 	DocumentWithCaptionMessage   *FutureProofMessage           `protobuf:"bytes,53,opt,name=documentWithCaptionMessage" json:"documentWithCaptionMessage,omitempty"`
 	ViewOnceMessageV2            *FutureProofMessage           `protobuf:"bytes,55,opt,name=viewOnceMessageV2" json:"viewOnceMessageV2,omitempty"`
 	EditedMessage                *FutureProofMessage           `protobuf:"bytes,58,opt,name=editedMessage" json:"editedMessage,omitempty"`
 	ViewOnceMessageV2Extension   *FutureProofMessage           `protobuf:"bytes,59,opt,name=viewOnceMessageV2Extension" json:"viewOnceMessageV2Extension,omitempty"`
-	unknownFields                protoimpl.UnknownFields
-	sizeCache                    protoimpl.SizeCache
+	// Later poll versions carry the same content under their own field.
+	PollCreationMessageV2 *PollCreationMessage `protobuf:"bytes,60,opt,name=pollCreationMessageV2" json:"pollCreationMessageV2,omitempty"`
+	PollCreationMessageV3 *PollCreationMessage `protobuf:"bytes,64,opt,name=pollCreationMessageV3" json:"pollCreationMessageV3,omitempty"`
+	PollCreationMessageV5 *PollCreationMessage `protobuf:"bytes,111,opt,name=pollCreationMessageV5" json:"pollCreationMessageV5,omitempty"`
+	PollCreationMessageV6 *PollCreationMessage `protobuf:"bytes,119,opt,name=pollCreationMessageV6" json:"pollCreationMessageV6,omitempty"`
+	unknownFields         protoimpl.UnknownFields
+	sizeCache             protoimpl.SizeCache
 }
 
 func (x *Message) Reset() {
@@ -395,6 +403,20 @@ func (x *Message) GetProtocolMessage() *ProtocolMessage {
 	return nil
 }
 
+func (x *Message) GetContactsArrayMessage() *ContactsArrayMessage {
+	if x != nil {
+		return x.ContactsArrayMessage
+	}
+	return nil
+}
+
+func (x *Message) GetLiveLocationMessage() *LiveLocationMessage {
+	if x != nil {
+		return x.LiveLocationMessage
+	}
+	return nil
+}
+
 func (x *Message) GetStickerMessage() *StickerMessage {
 	if x != nil {
 		return x.StickerMessage
@@ -437,6 +459,13 @@ func (x *Message) GetReactionMessage() *ReactionMessage {
 	return nil
 }
 
+func (x *Message) GetPollCreationMessage() *PollCreationMessage {
+	if x != nil {
+		return x.PollCreationMessage
+	}
+	return nil
+}
+
 func (x *Message) GetDocumentWithCaptionMessage() *FutureProofMessage {
 	if x != nil {
 		return x.DocumentWithCaptionMessage
@@ -461,6 +490,34 @@ func (x *Message) GetEditedMessage() *FutureProofMessage {
 func (x *Message) GetViewOnceMessageV2Extension() *FutureProofMessage {
 	if x != nil {
 		return x.ViewOnceMessageV2Extension
+	}
+	return nil
+}
+
+func (x *Message) GetPollCreationMessageV2() *PollCreationMessage {
+	if x != nil {
+		return x.PollCreationMessageV2
+	}
+	return nil
+}
+
+func (x *Message) GetPollCreationMessageV3() *PollCreationMessage {
+	if x != nil {
+		return x.PollCreationMessageV3
+	}
+	return nil
+}
+
+func (x *Message) GetPollCreationMessageV5() *PollCreationMessage {
+	if x != nil {
+		return x.PollCreationMessageV5
+	}
+	return nil
+}
+
+func (x *Message) GetPollCreationMessageV6() *PollCreationMessage {
+	if x != nil {
+		return x.PollCreationMessageV6
 	}
 	return nil
 }
@@ -2310,6 +2367,67 @@ func (x *ContactMessage) GetContextInfo() *ContextInfo {
 	return nil
 }
 
+// Several contact cards in one bubble.
+type ContactsArrayMessage struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	DisplayName   *string                `protobuf:"bytes,1,opt,name=displayName" json:"displayName,omitempty"`
+	Contacts      []*ContactMessage      `protobuf:"bytes,2,rep,name=contacts" json:"contacts,omitempty"`
+	ContextInfo   *ContextInfo           `protobuf:"bytes,17,opt,name=contextInfo" json:"contextInfo,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ContactsArrayMessage) Reset() {
+	*x = ContactsArrayMessage{}
+	mi := &file_wae2e_wae2e_proto_msgTypes[24]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ContactsArrayMessage) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ContactsArrayMessage) ProtoMessage() {}
+
+func (x *ContactsArrayMessage) ProtoReflect() protoreflect.Message {
+	mi := &file_wae2e_wae2e_proto_msgTypes[24]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ContactsArrayMessage.ProtoReflect.Descriptor instead.
+func (*ContactsArrayMessage) Descriptor() ([]byte, []int) {
+	return file_wae2e_wae2e_proto_rawDescGZIP(), []int{24}
+}
+
+func (x *ContactsArrayMessage) GetDisplayName() string {
+	if x != nil && x.DisplayName != nil {
+		return *x.DisplayName
+	}
+	return ""
+}
+
+func (x *ContactsArrayMessage) GetContacts() []*ContactMessage {
+	if x != nil {
+		return x.Contacts
+	}
+	return nil
+}
+
+func (x *ContactsArrayMessage) GetContextInfo() *ContextInfo {
+	if x != nil {
+		return x.ContextInfo
+	}
+	return nil
+}
+
 // A map pin; name and address are the two lines under the map.
 type LocationMessage struct {
 	state            protoimpl.MessageState `protogen:"open.v1"`
@@ -2324,7 +2442,7 @@ type LocationMessage struct {
 
 func (x *LocationMessage) Reset() {
 	*x = LocationMessage{}
-	mi := &file_wae2e_wae2e_proto_msgTypes[24]
+	mi := &file_wae2e_wae2e_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2336,7 +2454,7 @@ func (x *LocationMessage) String() string {
 func (*LocationMessage) ProtoMessage() {}
 
 func (x *LocationMessage) ProtoReflect() protoreflect.Message {
-	mi := &file_wae2e_wae2e_proto_msgTypes[24]
+	mi := &file_wae2e_wae2e_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2349,7 +2467,7 @@ func (x *LocationMessage) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LocationMessage.ProtoReflect.Descriptor instead.
 func (*LocationMessage) Descriptor() ([]byte, []int) {
-	return file_wae2e_wae2e_proto_rawDescGZIP(), []int{24}
+	return file_wae2e_wae2e_proto_rawDescGZIP(), []int{25}
 }
 
 func (x *LocationMessage) GetDegreesLatitude() float64 {
@@ -2387,6 +2505,147 @@ func (x *LocationMessage) GetContextInfo() *ContextInfo {
 	return nil
 }
 
+// A position shared live: this message is where the sender was when
+// sharing started.
+type LiveLocationMessage struct {
+	state            protoimpl.MessageState `protogen:"open.v1"`
+	DegreesLatitude  *float64               `protobuf:"fixed64,1,opt,name=degreesLatitude" json:"degreesLatitude,omitempty"`
+	DegreesLongitude *float64               `protobuf:"fixed64,2,opt,name=degreesLongitude" json:"degreesLongitude,omitempty"`
+	Caption          *string                `protobuf:"bytes,6,opt,name=caption" json:"caption,omitempty"`
+	ContextInfo      *ContextInfo           `protobuf:"bytes,17,opt,name=contextInfo" json:"contextInfo,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
+}
+
+func (x *LiveLocationMessage) Reset() {
+	*x = LiveLocationMessage{}
+	mi := &file_wae2e_wae2e_proto_msgTypes[26]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *LiveLocationMessage) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*LiveLocationMessage) ProtoMessage() {}
+
+func (x *LiveLocationMessage) ProtoReflect() protoreflect.Message {
+	mi := &file_wae2e_wae2e_proto_msgTypes[26]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use LiveLocationMessage.ProtoReflect.Descriptor instead.
+func (*LiveLocationMessage) Descriptor() ([]byte, []int) {
+	return file_wae2e_wae2e_proto_rawDescGZIP(), []int{26}
+}
+
+func (x *LiveLocationMessage) GetDegreesLatitude() float64 {
+	if x != nil && x.DegreesLatitude != nil {
+		return *x.DegreesLatitude
+	}
+	return 0
+}
+
+func (x *LiveLocationMessage) GetDegreesLongitude() float64 {
+	if x != nil && x.DegreesLongitude != nil {
+		return *x.DegreesLongitude
+	}
+	return 0
+}
+
+func (x *LiveLocationMessage) GetCaption() string {
+	if x != nil && x.Caption != nil {
+		return *x.Caption
+	}
+	return ""
+}
+
+func (x *LiveLocationMessage) GetContextInfo() *ContextInfo {
+	if x != nil {
+		return x.ContextInfo
+	}
+	return nil
+}
+
+// A poll: the question and its options. Votes arrive separately,
+// encrypted, and are not read.
+type PollCreationMessage struct {
+	state   protoimpl.MessageState        `protogen:"open.v1"`
+	Name    *string                       `protobuf:"bytes,2,opt,name=name" json:"name,omitempty"`
+	Options []*PollCreationMessage_Option `protobuf:"bytes,3,rep,name=options" json:"options,omitempty"`
+	// How many options a person may pick; 0 means any number.
+	SelectableOptionsCount *uint32      `protobuf:"varint,4,opt,name=selectableOptionsCount" json:"selectableOptionsCount,omitempty"`
+	ContextInfo            *ContextInfo `protobuf:"bytes,5,opt,name=contextInfo" json:"contextInfo,omitempty"`
+	unknownFields          protoimpl.UnknownFields
+	sizeCache              protoimpl.SizeCache
+}
+
+func (x *PollCreationMessage) Reset() {
+	*x = PollCreationMessage{}
+	mi := &file_wae2e_wae2e_proto_msgTypes[27]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PollCreationMessage) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PollCreationMessage) ProtoMessage() {}
+
+func (x *PollCreationMessage) ProtoReflect() protoreflect.Message {
+	mi := &file_wae2e_wae2e_proto_msgTypes[27]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PollCreationMessage.ProtoReflect.Descriptor instead.
+func (*PollCreationMessage) Descriptor() ([]byte, []int) {
+	return file_wae2e_wae2e_proto_rawDescGZIP(), []int{27}
+}
+
+func (x *PollCreationMessage) GetName() string {
+	if x != nil && x.Name != nil {
+		return *x.Name
+	}
+	return ""
+}
+
+func (x *PollCreationMessage) GetOptions() []*PollCreationMessage_Option {
+	if x != nil {
+		return x.Options
+	}
+	return nil
+}
+
+func (x *PollCreationMessage) GetSelectableOptionsCount() uint32 {
+	if x != nil && x.SelectableOptionsCount != nil {
+		return *x.SelectableOptionsCount
+	}
+	return 0
+}
+
+func (x *PollCreationMessage) GetContextInfo() *ContextInfo {
+	if x != nil {
+		return x.ContextInfo
+	}
+	return nil
+}
+
 type ReactionMessage struct {
 	state             protoimpl.MessageState `protogen:"open.v1"`
 	Key               *MessageKey            `protobuf:"bytes,1,opt,name=key" json:"key,omitempty"`
@@ -2398,7 +2657,7 @@ type ReactionMessage struct {
 
 func (x *ReactionMessage) Reset() {
 	*x = ReactionMessage{}
-	mi := &file_wae2e_wae2e_proto_msgTypes[25]
+	mi := &file_wae2e_wae2e_proto_msgTypes[28]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2410,7 +2669,7 @@ func (x *ReactionMessage) String() string {
 func (*ReactionMessage) ProtoMessage() {}
 
 func (x *ReactionMessage) ProtoReflect() protoreflect.Message {
-	mi := &file_wae2e_wae2e_proto_msgTypes[25]
+	mi := &file_wae2e_wae2e_proto_msgTypes[28]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2423,7 +2682,7 @@ func (x *ReactionMessage) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReactionMessage.ProtoReflect.Descriptor instead.
 func (*ReactionMessage) Descriptor() ([]byte, []int) {
-	return file_wae2e_wae2e_proto_rawDescGZIP(), []int{25}
+	return file_wae2e_wae2e_proto_rawDescGZIP(), []int{28}
 }
 
 func (x *ReactionMessage) GetKey() *MessageKey {
@@ -2457,7 +2716,7 @@ type PeerDataOperationRequestMessage_SyncDCollectionFatalRecoveryRequest struct 
 
 func (x *PeerDataOperationRequestMessage_SyncDCollectionFatalRecoveryRequest) Reset() {
 	*x = PeerDataOperationRequestMessage_SyncDCollectionFatalRecoveryRequest{}
-	mi := &file_wae2e_wae2e_proto_msgTypes[26]
+	mi := &file_wae2e_wae2e_proto_msgTypes[29]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2469,7 +2728,7 @@ func (x *PeerDataOperationRequestMessage_SyncDCollectionFatalRecoveryRequest) St
 func (*PeerDataOperationRequestMessage_SyncDCollectionFatalRecoveryRequest) ProtoMessage() {}
 
 func (x *PeerDataOperationRequestMessage_SyncDCollectionFatalRecoveryRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_wae2e_wae2e_proto_msgTypes[26]
+	mi := &file_wae2e_wae2e_proto_msgTypes[29]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2508,7 +2767,7 @@ type PeerDataOperationRequestResponseMessage_PeerDataOperationResult struct {
 
 func (x *PeerDataOperationRequestResponseMessage_PeerDataOperationResult) Reset() {
 	*x = PeerDataOperationRequestResponseMessage_PeerDataOperationResult{}
-	mi := &file_wae2e_wae2e_proto_msgTypes[27]
+	mi := &file_wae2e_wae2e_proto_msgTypes[30]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2520,7 +2779,7 @@ func (x *PeerDataOperationRequestResponseMessage_PeerDataOperationResult) String
 func (*PeerDataOperationRequestResponseMessage_PeerDataOperationResult) ProtoMessage() {}
 
 func (x *PeerDataOperationRequestResponseMessage_PeerDataOperationResult) ProtoReflect() protoreflect.Message {
-	mi := &file_wae2e_wae2e_proto_msgTypes[27]
+	mi := &file_wae2e_wae2e_proto_msgTypes[30]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2553,7 +2812,7 @@ type PeerDataOperationRequestResponseMessage_PeerDataOperationResult_SyncDSnapsh
 
 func (x *PeerDataOperationRequestResponseMessage_PeerDataOperationResult_SyncDSnapshotFatalRecoveryResponse) Reset() {
 	*x = PeerDataOperationRequestResponseMessage_PeerDataOperationResult_SyncDSnapshotFatalRecoveryResponse{}
-	mi := &file_wae2e_wae2e_proto_msgTypes[28]
+	mi := &file_wae2e_wae2e_proto_msgTypes[31]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2566,7 +2825,7 @@ func (*PeerDataOperationRequestResponseMessage_PeerDataOperationResult_SyncDSnap
 }
 
 func (x *PeerDataOperationRequestResponseMessage_PeerDataOperationResult_SyncDSnapshotFatalRecoveryResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_wae2e_wae2e_proto_msgTypes[28]
+	mi := &file_wae2e_wae2e_proto_msgTypes[31]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2596,6 +2855,50 @@ func (x *PeerDataOperationRequestResponseMessage_PeerDataOperationResult_SyncDSn
 	return false
 }
 
+type PollCreationMessage_Option struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	OptionName    *string                `protobuf:"bytes,1,opt,name=optionName" json:"optionName,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PollCreationMessage_Option) Reset() {
+	*x = PollCreationMessage_Option{}
+	mi := &file_wae2e_wae2e_proto_msgTypes[32]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PollCreationMessage_Option) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PollCreationMessage_Option) ProtoMessage() {}
+
+func (x *PollCreationMessage_Option) ProtoReflect() protoreflect.Message {
+	mi := &file_wae2e_wae2e_proto_msgTypes[32]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PollCreationMessage_Option.ProtoReflect.Descriptor instead.
+func (*PollCreationMessage_Option) Descriptor() ([]byte, []int) {
+	return file_wae2e_wae2e_proto_rawDescGZIP(), []int{27, 0}
+}
+
+func (x *PollCreationMessage_Option) GetOptionName() string {
+	if x != nil && x.OptionName != nil {
+		return *x.OptionName
+	}
+	return ""
+}
+
 var File_wae2e_wae2e_proto protoreflect.FileDescriptor
 
 const file_wae2e_wae2e_proto_rawDesc = "" +
@@ -2606,7 +2909,7 @@ const file_wae2e_wae2e_proto_rawDesc = "" +
 	"\tremoteJID\x18\x01 \x01(\tR\tremoteJID\x12\x16\n" +
 	"\x06fromMe\x18\x02 \x01(\bR\x06fromMe\x12\x0e\n" +
 	"\x02ID\x18\x03 \x01(\tR\x02ID\x12 \n" +
-	"\vparticipant\x18\x04 \x01(\tR\vparticipant\"\xc0\v\n" +
+	"\vparticipant\x18\x04 \x01(\tR\vparticipant\"\x91\x10\n" +
 	"\aMessage\x12\"\n" +
 	"\fconversation\x18\x01 \x01(\tR\fconversation\x12k\n" +
 	"\x1csenderKeyDistributionMessage\x18\x02 \x01(\v2'.wax.wae2e.SenderKeyDistributionMessageR\x1csenderKeyDistributionMessage\x12;\n" +
@@ -2617,17 +2920,24 @@ const file_wae2e_wae2e_proto_rawDesc = "" +
 	"\x0fdocumentMessage\x18\a \x01(\v2\x1a.wax.wae2e.DocumentMessageR\x0fdocumentMessage\x12;\n" +
 	"\faudioMessage\x18\b \x01(\v2\x17.wax.wae2e.AudioMessageR\faudioMessage\x12;\n" +
 	"\fvideoMessage\x18\t \x01(\v2\x17.wax.wae2e.VideoMessageR\fvideoMessage\x12D\n" +
-	"\x0fprotocolMessage\x18\f \x01(\v2\x1a.wax.wae2e.ProtocolMessageR\x0fprotocolMessage\x12A\n" +
+	"\x0fprotocolMessage\x18\f \x01(\v2\x1a.wax.wae2e.ProtocolMessageR\x0fprotocolMessage\x12S\n" +
+	"\x14contactsArrayMessage\x18\r \x01(\v2\x1f.wax.wae2e.ContactsArrayMessageR\x14contactsArrayMessage\x12P\n" +
+	"\x13liveLocationMessage\x18\x12 \x01(\v2\x1e.wax.wae2e.LiveLocationMessageR\x13liveLocationMessage\x12A\n" +
 	"\x0estickerMessage\x18\x1a \x01(\v2\x19.wax.wae2e.StickerMessageR\x0estickerMessage\x12J\n" +
 	"\x11deviceSentMessage\x18\x1f \x01(\v2\x1c.wax.wae2e.DeviceSentMessageR\x11deviceSentMessage\x12M\n" +
 	"\x12messageContextInfo\x18# \x01(\v2\x1d.wax.wae2e.MessageContextInfoR\x12messageContextInfo\x12G\n" +
 	"\x0fviewOnceMessage\x18% \x01(\v2\x1d.wax.wae2e.FutureProofMessageR\x0fviewOnceMessage\x12I\n" +
 	"\x10ephemeralMessage\x18( \x01(\v2\x1d.wax.wae2e.FutureProofMessageR\x10ephemeralMessage\x12D\n" +
-	"\x0freactionMessage\x18. \x01(\v2\x1a.wax.wae2e.ReactionMessageR\x0freactionMessage\x12]\n" +
+	"\x0freactionMessage\x18. \x01(\v2\x1a.wax.wae2e.ReactionMessageR\x0freactionMessage\x12P\n" +
+	"\x13pollCreationMessage\x181 \x01(\v2\x1e.wax.wae2e.PollCreationMessageR\x13pollCreationMessage\x12]\n" +
 	"\x1adocumentWithCaptionMessage\x185 \x01(\v2\x1d.wax.wae2e.FutureProofMessageR\x1adocumentWithCaptionMessage\x12K\n" +
 	"\x11viewOnceMessageV2\x187 \x01(\v2\x1d.wax.wae2e.FutureProofMessageR\x11viewOnceMessageV2\x12C\n" +
 	"\reditedMessage\x18: \x01(\v2\x1d.wax.wae2e.FutureProofMessageR\reditedMessage\x12]\n" +
-	"\x1aviewOnceMessageV2Extension\x18; \x01(\v2\x1d.wax.wae2e.FutureProofMessageR\x1aviewOnceMessageV2Extension\"B\n" +
+	"\x1aviewOnceMessageV2Extension\x18; \x01(\v2\x1d.wax.wae2e.FutureProofMessageR\x1aviewOnceMessageV2Extension\x12T\n" +
+	"\x15pollCreationMessageV2\x18< \x01(\v2\x1e.wax.wae2e.PollCreationMessageR\x15pollCreationMessageV2\x12T\n" +
+	"\x15pollCreationMessageV3\x18@ \x01(\v2\x1e.wax.wae2e.PollCreationMessageR\x15pollCreationMessageV3\x12T\n" +
+	"\x15pollCreationMessageV5\x18o \x01(\v2\x1e.wax.wae2e.PollCreationMessageR\x15pollCreationMessageV5\x12T\n" +
+	"\x15pollCreationMessageV6\x18w \x01(\v2\x1e.wax.wae2e.PollCreationMessageR\x15pollCreationMessageV6\"B\n" +
 	"\x12FutureProofMessage\x12,\n" +
 	"\amessage\x18\x01 \x01(\v2\x12.wax.wae2e.MessageR\amessage\"\x8a\x01\n" +
 	"\x1cSenderKeyDistributionMessage\x12\x18\n" +
@@ -2851,13 +3161,31 @@ const file_wae2e_wae2e_proto_rawDesc = "" +
 	"\x0eContactMessage\x12 \n" +
 	"\vdisplayName\x18\x01 \x01(\tR\vdisplayName\x12\x14\n" +
 	"\x05vcard\x18\x10 \x01(\tR\x05vcard\x128\n" +
+	"\vcontextInfo\x18\x11 \x01(\v2\x16.wax.wae2e.ContextInfoR\vcontextInfo\"\xa9\x01\n" +
+	"\x14ContactsArrayMessage\x12 \n" +
+	"\vdisplayName\x18\x01 \x01(\tR\vdisplayName\x125\n" +
+	"\bcontacts\x18\x02 \x03(\v2\x19.wax.wae2e.ContactMessageR\bcontacts\x128\n" +
 	"\vcontextInfo\x18\x11 \x01(\v2\x16.wax.wae2e.ContextInfoR\vcontextInfo\"\xcf\x01\n" +
 	"\x0fLocationMessage\x12(\n" +
 	"\x0fdegreesLatitude\x18\x01 \x01(\x01R\x0fdegreesLatitude\x12*\n" +
 	"\x10degreesLongitude\x18\x02 \x01(\x01R\x10degreesLongitude\x12\x12\n" +
 	"\x04name\x18\x03 \x01(\tR\x04name\x12\x18\n" +
 	"\aaddress\x18\x04 \x01(\tR\aaddress\x128\n" +
-	"\vcontextInfo\x18\x11 \x01(\v2\x16.wax.wae2e.ContextInfoR\vcontextInfo\"|\n" +
+	"\vcontextInfo\x18\x11 \x01(\v2\x16.wax.wae2e.ContextInfoR\vcontextInfo\"\xbf\x01\n" +
+	"\x13LiveLocationMessage\x12(\n" +
+	"\x0fdegreesLatitude\x18\x01 \x01(\x01R\x0fdegreesLatitude\x12*\n" +
+	"\x10degreesLongitude\x18\x02 \x01(\x01R\x10degreesLongitude\x12\x18\n" +
+	"\acaption\x18\x06 \x01(\tR\acaption\x128\n" +
+	"\vcontextInfo\x18\x11 \x01(\v2\x16.wax.wae2e.ContextInfoR\vcontextInfo\"\x86\x02\n" +
+	"\x13PollCreationMessage\x12\x12\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name\x12?\n" +
+	"\aoptions\x18\x03 \x03(\v2%.wax.wae2e.PollCreationMessage.OptionR\aoptions\x126\n" +
+	"\x16selectableOptionsCount\x18\x04 \x01(\rR\x16selectableOptionsCount\x128\n" +
+	"\vcontextInfo\x18\x05 \x01(\v2\x16.wax.wae2e.ContextInfoR\vcontextInfo\x1a(\n" +
+	"\x06Option\x12\x1e\n" +
+	"\n" +
+	"optionName\x18\x01 \x01(\tR\n" +
+	"optionName\"|\n" +
 	"\x0fReactionMessage\x12'\n" +
 	"\x03key\x18\x01 \x01(\v2\x15.wax.wae2e.MessageKeyR\x03key\x12\x12\n" +
 	"\x04text\x18\x02 \x01(\tR\x04text\x12,\n" +
@@ -2886,7 +3214,7 @@ func file_wae2e_wae2e_proto_rawDescGZIP() []byte {
 }
 
 var file_wae2e_wae2e_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
-var file_wae2e_wae2e_proto_msgTypes = make([]protoimpl.MessageInfo, 29)
+var file_wae2e_wae2e_proto_msgTypes = make([]protoimpl.MessageInfo, 33)
 var file_wae2e_wae2e_proto_goTypes = []any{
 	(PeerDataOperationRequestType)(0),               // 0: wax.wae2e.PeerDataOperationRequestType
 	(ProtocolMessage_Type)(0),                       // 1: wax.wae2e.ProtocolMessage.Type
@@ -2914,67 +3242,83 @@ var file_wae2e_wae2e_proto_goTypes = []any{
 	(*DocumentMessage)(nil),                         // 23: wax.wae2e.DocumentMessage
 	(*StickerMessage)(nil),                          // 24: wax.wae2e.StickerMessage
 	(*ContactMessage)(nil),                          // 25: wax.wae2e.ContactMessage
-	(*LocationMessage)(nil),                         // 26: wax.wae2e.LocationMessage
-	(*ReactionMessage)(nil),                         // 27: wax.wae2e.ReactionMessage
-	(*PeerDataOperationRequestMessage_SyncDCollectionFatalRecoveryRequest)(nil),                                // 28: wax.wae2e.PeerDataOperationRequestMessage.SyncDCollectionFatalRecoveryRequest
-	(*PeerDataOperationRequestResponseMessage_PeerDataOperationResult)(nil),                                    // 29: wax.wae2e.PeerDataOperationRequestResponseMessage.PeerDataOperationResult
-	(*PeerDataOperationRequestResponseMessage_PeerDataOperationResult_SyncDSnapshotFatalRecoveryResponse)(nil), // 30: wax.wae2e.PeerDataOperationRequestResponseMessage.PeerDataOperationResult.SyncDSnapshotFatalRecoveryResponse
+	(*ContactsArrayMessage)(nil),                    // 26: wax.wae2e.ContactsArrayMessage
+	(*LocationMessage)(nil),                         // 27: wax.wae2e.LocationMessage
+	(*LiveLocationMessage)(nil),                     // 28: wax.wae2e.LiveLocationMessage
+	(*PollCreationMessage)(nil),                     // 29: wax.wae2e.PollCreationMessage
+	(*ReactionMessage)(nil),                         // 30: wax.wae2e.ReactionMessage
+	(*PeerDataOperationRequestMessage_SyncDCollectionFatalRecoveryRequest)(nil),                                // 31: wax.wae2e.PeerDataOperationRequestMessage.SyncDCollectionFatalRecoveryRequest
+	(*PeerDataOperationRequestResponseMessage_PeerDataOperationResult)(nil),                                    // 32: wax.wae2e.PeerDataOperationRequestResponseMessage.PeerDataOperationResult
+	(*PeerDataOperationRequestResponseMessage_PeerDataOperationResult_SyncDSnapshotFatalRecoveryResponse)(nil), // 33: wax.wae2e.PeerDataOperationRequestResponseMessage.PeerDataOperationResult.SyncDSnapshotFatalRecoveryResponse
+	(*PollCreationMessage_Option)(nil),                                                                         // 34: wax.wae2e.PollCreationMessage.Option
 }
 var file_wae2e_wae2e_proto_depIdxs = []int32{
 	5,  // 0: wax.wae2e.Message.senderKeyDistributionMessage:type_name -> wax.wae2e.SenderKeyDistributionMessage
 	20, // 1: wax.wae2e.Message.imageMessage:type_name -> wax.wae2e.ImageMessage
 	25, // 2: wax.wae2e.Message.contactMessage:type_name -> wax.wae2e.ContactMessage
-	26, // 3: wax.wae2e.Message.locationMessage:type_name -> wax.wae2e.LocationMessage
+	27, // 3: wax.wae2e.Message.locationMessage:type_name -> wax.wae2e.LocationMessage
 	7,  // 4: wax.wae2e.Message.extendedTextMessage:type_name -> wax.wae2e.ExtendedTextMessage
 	23, // 5: wax.wae2e.Message.documentMessage:type_name -> wax.wae2e.DocumentMessage
 	22, // 6: wax.wae2e.Message.audioMessage:type_name -> wax.wae2e.AudioMessage
 	21, // 7: wax.wae2e.Message.videoMessage:type_name -> wax.wae2e.VideoMessage
 	10, // 8: wax.wae2e.Message.protocolMessage:type_name -> wax.wae2e.ProtocolMessage
-	24, // 9: wax.wae2e.Message.stickerMessage:type_name -> wax.wae2e.StickerMessage
-	8,  // 10: wax.wae2e.Message.deviceSentMessage:type_name -> wax.wae2e.DeviceSentMessage
-	9,  // 11: wax.wae2e.Message.messageContextInfo:type_name -> wax.wae2e.MessageContextInfo
-	4,  // 12: wax.wae2e.Message.viewOnceMessage:type_name -> wax.wae2e.FutureProofMessage
-	4,  // 13: wax.wae2e.Message.ephemeralMessage:type_name -> wax.wae2e.FutureProofMessage
-	27, // 14: wax.wae2e.Message.reactionMessage:type_name -> wax.wae2e.ReactionMessage
-	4,  // 15: wax.wae2e.Message.documentWithCaptionMessage:type_name -> wax.wae2e.FutureProofMessage
-	4,  // 16: wax.wae2e.Message.viewOnceMessageV2:type_name -> wax.wae2e.FutureProofMessage
-	4,  // 17: wax.wae2e.Message.editedMessage:type_name -> wax.wae2e.FutureProofMessage
-	4,  // 18: wax.wae2e.Message.viewOnceMessageV2Extension:type_name -> wax.wae2e.FutureProofMessage
-	3,  // 19: wax.wae2e.FutureProofMessage.message:type_name -> wax.wae2e.Message
-	3,  // 20: wax.wae2e.ContextInfo.quotedMessage:type_name -> wax.wae2e.Message
-	6,  // 21: wax.wae2e.ExtendedTextMessage.contextInfo:type_name -> wax.wae2e.ContextInfo
-	3,  // 22: wax.wae2e.DeviceSentMessage.message:type_name -> wax.wae2e.Message
-	2,  // 23: wax.wae2e.ProtocolMessage.key:type_name -> wax.wae2e.MessageKey
-	1,  // 24: wax.wae2e.ProtocolMessage.type:type_name -> wax.wae2e.ProtocolMessage.Type
-	19, // 25: wax.wae2e.ProtocolMessage.historySyncNotification:type_name -> wax.wae2e.HistorySyncNotification
-	13, // 26: wax.wae2e.ProtocolMessage.appStateSyncKeyShare:type_name -> wax.wae2e.AppStateSyncKeyShare
-	18, // 27: wax.wae2e.ProtocolMessage.appStateSyncKeyRequest:type_name -> wax.wae2e.AppStateSyncKeyRequest
-	3,  // 28: wax.wae2e.ProtocolMessage.editedMessage:type_name -> wax.wae2e.Message
-	11, // 29: wax.wae2e.ProtocolMessage.peerDataOperationRequestMessage:type_name -> wax.wae2e.PeerDataOperationRequestMessage
-	12, // 30: wax.wae2e.ProtocolMessage.peerDataOperationRequestResponseMessage:type_name -> wax.wae2e.PeerDataOperationRequestResponseMessage
-	0,  // 31: wax.wae2e.PeerDataOperationRequestMessage.peerDataOperationRequestType:type_name -> wax.wae2e.PeerDataOperationRequestType
-	28, // 32: wax.wae2e.PeerDataOperationRequestMessage.syncdCollectionFatalRecoveryRequest:type_name -> wax.wae2e.PeerDataOperationRequestMessage.SyncDCollectionFatalRecoveryRequest
-	0,  // 33: wax.wae2e.PeerDataOperationRequestResponseMessage.peerDataOperationRequestType:type_name -> wax.wae2e.PeerDataOperationRequestType
-	29, // 34: wax.wae2e.PeerDataOperationRequestResponseMessage.peerDataOperationResult:type_name -> wax.wae2e.PeerDataOperationRequestResponseMessage.PeerDataOperationResult
-	14, // 35: wax.wae2e.AppStateSyncKeyShare.keys:type_name -> wax.wae2e.AppStateSyncKey
-	15, // 36: wax.wae2e.AppStateSyncKey.keyID:type_name -> wax.wae2e.AppStateSyncKeyId
-	16, // 37: wax.wae2e.AppStateSyncKey.keyData:type_name -> wax.wae2e.AppStateSyncKeyData
-	17, // 38: wax.wae2e.AppStateSyncKeyData.fingerprint:type_name -> wax.wae2e.AppStateSyncKeyFingerprint
-	15, // 39: wax.wae2e.AppStateSyncKeyRequest.keyIDs:type_name -> wax.wae2e.AppStateSyncKeyId
-	6,  // 40: wax.wae2e.ImageMessage.contextInfo:type_name -> wax.wae2e.ContextInfo
-	6,  // 41: wax.wae2e.VideoMessage.contextInfo:type_name -> wax.wae2e.ContextInfo
-	6,  // 42: wax.wae2e.AudioMessage.contextInfo:type_name -> wax.wae2e.ContextInfo
-	6,  // 43: wax.wae2e.DocumentMessage.contextInfo:type_name -> wax.wae2e.ContextInfo
-	6,  // 44: wax.wae2e.StickerMessage.contextInfo:type_name -> wax.wae2e.ContextInfo
-	6,  // 45: wax.wae2e.ContactMessage.contextInfo:type_name -> wax.wae2e.ContextInfo
-	6,  // 46: wax.wae2e.LocationMessage.contextInfo:type_name -> wax.wae2e.ContextInfo
-	2,  // 47: wax.wae2e.ReactionMessage.key:type_name -> wax.wae2e.MessageKey
-	30, // 48: wax.wae2e.PeerDataOperationRequestResponseMessage.PeerDataOperationResult.syncdSnapshotFatalRecoveryResponse:type_name -> wax.wae2e.PeerDataOperationRequestResponseMessage.PeerDataOperationResult.SyncDSnapshotFatalRecoveryResponse
-	49, // [49:49] is the sub-list for method output_type
-	49, // [49:49] is the sub-list for method input_type
-	49, // [49:49] is the sub-list for extension type_name
-	49, // [49:49] is the sub-list for extension extendee
-	0,  // [0:49] is the sub-list for field type_name
+	26, // 9: wax.wae2e.Message.contactsArrayMessage:type_name -> wax.wae2e.ContactsArrayMessage
+	28, // 10: wax.wae2e.Message.liveLocationMessage:type_name -> wax.wae2e.LiveLocationMessage
+	24, // 11: wax.wae2e.Message.stickerMessage:type_name -> wax.wae2e.StickerMessage
+	8,  // 12: wax.wae2e.Message.deviceSentMessage:type_name -> wax.wae2e.DeviceSentMessage
+	9,  // 13: wax.wae2e.Message.messageContextInfo:type_name -> wax.wae2e.MessageContextInfo
+	4,  // 14: wax.wae2e.Message.viewOnceMessage:type_name -> wax.wae2e.FutureProofMessage
+	4,  // 15: wax.wae2e.Message.ephemeralMessage:type_name -> wax.wae2e.FutureProofMessage
+	30, // 16: wax.wae2e.Message.reactionMessage:type_name -> wax.wae2e.ReactionMessage
+	29, // 17: wax.wae2e.Message.pollCreationMessage:type_name -> wax.wae2e.PollCreationMessage
+	4,  // 18: wax.wae2e.Message.documentWithCaptionMessage:type_name -> wax.wae2e.FutureProofMessage
+	4,  // 19: wax.wae2e.Message.viewOnceMessageV2:type_name -> wax.wae2e.FutureProofMessage
+	4,  // 20: wax.wae2e.Message.editedMessage:type_name -> wax.wae2e.FutureProofMessage
+	4,  // 21: wax.wae2e.Message.viewOnceMessageV2Extension:type_name -> wax.wae2e.FutureProofMessage
+	29, // 22: wax.wae2e.Message.pollCreationMessageV2:type_name -> wax.wae2e.PollCreationMessage
+	29, // 23: wax.wae2e.Message.pollCreationMessageV3:type_name -> wax.wae2e.PollCreationMessage
+	29, // 24: wax.wae2e.Message.pollCreationMessageV5:type_name -> wax.wae2e.PollCreationMessage
+	29, // 25: wax.wae2e.Message.pollCreationMessageV6:type_name -> wax.wae2e.PollCreationMessage
+	3,  // 26: wax.wae2e.FutureProofMessage.message:type_name -> wax.wae2e.Message
+	3,  // 27: wax.wae2e.ContextInfo.quotedMessage:type_name -> wax.wae2e.Message
+	6,  // 28: wax.wae2e.ExtendedTextMessage.contextInfo:type_name -> wax.wae2e.ContextInfo
+	3,  // 29: wax.wae2e.DeviceSentMessage.message:type_name -> wax.wae2e.Message
+	2,  // 30: wax.wae2e.ProtocolMessage.key:type_name -> wax.wae2e.MessageKey
+	1,  // 31: wax.wae2e.ProtocolMessage.type:type_name -> wax.wae2e.ProtocolMessage.Type
+	19, // 32: wax.wae2e.ProtocolMessage.historySyncNotification:type_name -> wax.wae2e.HistorySyncNotification
+	13, // 33: wax.wae2e.ProtocolMessage.appStateSyncKeyShare:type_name -> wax.wae2e.AppStateSyncKeyShare
+	18, // 34: wax.wae2e.ProtocolMessage.appStateSyncKeyRequest:type_name -> wax.wae2e.AppStateSyncKeyRequest
+	3,  // 35: wax.wae2e.ProtocolMessage.editedMessage:type_name -> wax.wae2e.Message
+	11, // 36: wax.wae2e.ProtocolMessage.peerDataOperationRequestMessage:type_name -> wax.wae2e.PeerDataOperationRequestMessage
+	12, // 37: wax.wae2e.ProtocolMessage.peerDataOperationRequestResponseMessage:type_name -> wax.wae2e.PeerDataOperationRequestResponseMessage
+	0,  // 38: wax.wae2e.PeerDataOperationRequestMessage.peerDataOperationRequestType:type_name -> wax.wae2e.PeerDataOperationRequestType
+	31, // 39: wax.wae2e.PeerDataOperationRequestMessage.syncdCollectionFatalRecoveryRequest:type_name -> wax.wae2e.PeerDataOperationRequestMessage.SyncDCollectionFatalRecoveryRequest
+	0,  // 40: wax.wae2e.PeerDataOperationRequestResponseMessage.peerDataOperationRequestType:type_name -> wax.wae2e.PeerDataOperationRequestType
+	32, // 41: wax.wae2e.PeerDataOperationRequestResponseMessage.peerDataOperationResult:type_name -> wax.wae2e.PeerDataOperationRequestResponseMessage.PeerDataOperationResult
+	14, // 42: wax.wae2e.AppStateSyncKeyShare.keys:type_name -> wax.wae2e.AppStateSyncKey
+	15, // 43: wax.wae2e.AppStateSyncKey.keyID:type_name -> wax.wae2e.AppStateSyncKeyId
+	16, // 44: wax.wae2e.AppStateSyncKey.keyData:type_name -> wax.wae2e.AppStateSyncKeyData
+	17, // 45: wax.wae2e.AppStateSyncKeyData.fingerprint:type_name -> wax.wae2e.AppStateSyncKeyFingerprint
+	15, // 46: wax.wae2e.AppStateSyncKeyRequest.keyIDs:type_name -> wax.wae2e.AppStateSyncKeyId
+	6,  // 47: wax.wae2e.ImageMessage.contextInfo:type_name -> wax.wae2e.ContextInfo
+	6,  // 48: wax.wae2e.VideoMessage.contextInfo:type_name -> wax.wae2e.ContextInfo
+	6,  // 49: wax.wae2e.AudioMessage.contextInfo:type_name -> wax.wae2e.ContextInfo
+	6,  // 50: wax.wae2e.DocumentMessage.contextInfo:type_name -> wax.wae2e.ContextInfo
+	6,  // 51: wax.wae2e.StickerMessage.contextInfo:type_name -> wax.wae2e.ContextInfo
+	6,  // 52: wax.wae2e.ContactMessage.contextInfo:type_name -> wax.wae2e.ContextInfo
+	25, // 53: wax.wae2e.ContactsArrayMessage.contacts:type_name -> wax.wae2e.ContactMessage
+	6,  // 54: wax.wae2e.ContactsArrayMessage.contextInfo:type_name -> wax.wae2e.ContextInfo
+	6,  // 55: wax.wae2e.LocationMessage.contextInfo:type_name -> wax.wae2e.ContextInfo
+	6,  // 56: wax.wae2e.LiveLocationMessage.contextInfo:type_name -> wax.wae2e.ContextInfo
+	34, // 57: wax.wae2e.PollCreationMessage.options:type_name -> wax.wae2e.PollCreationMessage.Option
+	6,  // 58: wax.wae2e.PollCreationMessage.contextInfo:type_name -> wax.wae2e.ContextInfo
+	2,  // 59: wax.wae2e.ReactionMessage.key:type_name -> wax.wae2e.MessageKey
+	33, // 60: wax.wae2e.PeerDataOperationRequestResponseMessage.PeerDataOperationResult.syncdSnapshotFatalRecoveryResponse:type_name -> wax.wae2e.PeerDataOperationRequestResponseMessage.PeerDataOperationResult.SyncDSnapshotFatalRecoveryResponse
+	61, // [61:61] is the sub-list for method output_type
+	61, // [61:61] is the sub-list for method input_type
+	61, // [61:61] is the sub-list for extension type_name
+	61, // [61:61] is the sub-list for extension extendee
+	0,  // [0:61] is the sub-list for field type_name
 }
 
 func init() { file_wae2e_wae2e_proto_init() }
@@ -2988,7 +3332,7 @@ func file_wae2e_wae2e_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_wae2e_wae2e_proto_rawDesc), len(file_wae2e_wae2e_proto_rawDesc)),
 			NumEnums:      2,
-			NumMessages:   29,
+			NumMessages:   33,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

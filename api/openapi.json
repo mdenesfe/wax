@@ -5475,7 +5475,7 @@
           },
           "type": {
             "type": "string",
-            "description": "text, reaction, protocol, image, video, audio, voice, document, sticker System messages from the history are \"stub:<n>\" (see stub)."
+            "description": "text, contact, location, poll, reaction, protocol, unsupported, image, video, audio, voice, document, sticker. In message listings the stored type is given instead: contact, location, poll and unsupported messages are stored as text and are told apart by their fields. System messages from the history are \"stub:<n>\" (see stub)."
           },
           "text": {
             "type": "string"
@@ -5485,6 +5485,26 @@
           },
           "reaction": {
             "$ref": "#/components/schemas/Reaction"
+          },
+          "preview": {
+            "$ref": "#/components/schemas/MessagePreview"
+          },
+          "contacts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ContactCard"
+            },
+            "description": "The cards of a contact message (type contact)."
+          },
+          "location": {
+            "$ref": "#/components/schemas/MessageLocation"
+          },
+          "poll": {
+            "$ref": "#/components/schemas/Poll"
+          },
+          "unsupported": {
+            "type": "string",
+            "description": "Content a person sees in WhatsApp that is not described here, by its WhatsApp name, e.g. groupInviteMessage (type unsupported). The content itself is in raw."
           },
           "quoted_id": {
             "type": "string"
@@ -5972,6 +5992,100 @@
         "required": [
           "id",
           "type"
+        ],
+        "additionalProperties": false
+      },
+      "MessagePreview": {
+        "type": "object",
+        "description": "The link card of a received text message. WhatsApp does not build the card on the receiving side: these are the values the sender attached.",
+        "properties": {
+          "url": {
+            "type": "string",
+            "description": "The previewed link, as it appears in the text."
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "thumbnail_base64": {
+            "type": "string",
+            "description": "A small JPEG shown on the card, base64."
+          }
+        },
+        "required": [
+          "url"
+        ],
+        "additionalProperties": false
+      },
+      "ContactCard": {
+        "type": "object",
+        "description": "One contact card of a received contact message.",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "The name on the bubble, or the vCard's name."
+          },
+          "phones": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The phone numbers of the vCard, as written there."
+          }
+        },
+        "additionalProperties": false
+      },
+      "MessageLocation": {
+        "type": "object",
+        "description": "The map pin of a received location message.",
+        "properties": {
+          "latitude": {
+            "type": "number"
+          },
+          "longitude": {
+            "type": "number"
+          },
+          "name": {
+            "type": "string"
+          },
+          "address": {
+            "type": "string"
+          },
+          "live": {
+            "type": "boolean",
+            "description": "The position is shared live; the pin is where the sender was when sharing started."
+          }
+        },
+        "required": [
+          "latitude",
+          "longitude"
+        ],
+        "additionalProperties": false
+      },
+      "Poll": {
+        "type": "object",
+        "description": "A poll as it was created. Votes are not included.",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "The question."
+          },
+          "options": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "selectable": {
+            "type": "integer",
+            "description": "How many options a person may pick; absent means any number."
+          }
+        },
+        "required": [
+          "name",
+          "options"
         ],
         "additionalProperties": false
       },
