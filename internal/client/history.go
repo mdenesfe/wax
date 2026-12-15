@@ -260,6 +260,21 @@ func (s *session) storeConversation(tx *store.Store, conv *wahistorysync.Convers
 	if err := tx.UpdateChat(s.ctx, inst, chat, u); err != nil {
 		return 0, err
 	}
+	// A 1:1 conversation names its contact's other address. Keep the pair:
+	// without it a LID chat has no phone number and lists apart from the
+	// same contact's phone-number chat.
+	if jid, err := wabin.ParseJID(chat); err == nil {
+		pn, lid := conv.GetPnJID(), conv.GetLidJID()
+		switch {
+		case jid.Server == wabin.ServerLID && pn != "":
+			err = storeLIDMapping(s.ctx, tx, inst, pn, chat)
+		case jid.Server == wabin.ServerUser && lid != "":
+			err = storeLIDMapping(s.ctx, tx, inst, chat, lid)
+		}
+		if err != nil {
+			return 0, err
+		}
+	}
 	if err := s.storeHistoryToken(tx, conv, lids); err != nil {
 		return 0, err
 	}

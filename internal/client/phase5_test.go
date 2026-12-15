@@ -308,6 +308,9 @@ func TestAppStateAndHistorySync(t *testing.T) {
 				{Message: &wahistorysync.WebMessageInfo{Key: &wae2e.MessageKey{RemoteJID: proto.String(bobLID.String()), ID: proto.String("H2"), FromMe: proto.Bool(true)},
 					Message: &wae2e.Message{Conversation: proto.String("eski 2")}, MessageTimestamp: proto.Uint64(1690000100)}},
 			},
+		}, {
+			// A LID conversation that names its phone number.
+			ID: proto.String("777@lid"), PnJID: proto.String("905553333333@s.whatsapp.net"),
 		}},
 		Pushnames:                []*wahistorysync.Pushname{{ID: proto.String(bobLID.String()), Pushname: proto.String("Bobby")}},
 		PhoneNumberToLidMappings: []*wahistorysync.PhoneNumberToLIDMapping{{PnJID: proto.String("905552222222@s.whatsapp.net"), LidJID: proto.String("888@lid")}},
@@ -322,7 +325,7 @@ func TestAppStateAndHistorySync(t *testing.T) {
 		HistorySyncNotification: &wae2e.HistorySyncNotification{InitialHistBootstrapInlinePayload: zbuf.Bytes(), SyncType: proto.Int32(0), ChunkOrder: proto.Uint32(1)},
 	})))
 	ev := waitEvent[HistorySync](h)
-	if ev.Conversations != 1 || ev.Messages != 2 || ev.PushNames != 1 {
+	if ev.Conversations != 2 || ev.Messages != 2 || ev.PushNames != 1 {
 		t.Fatalf("history event %+v", ev)
 	}
 	msgs, err := h.store.Messages(h.ctx, h.inst, bobLID.String(), time.Now(), 10)
@@ -337,6 +340,9 @@ func TestAppStateAndHistorySync(t *testing.T) {
 	}
 	if lid, _ := h.store.LIDForPN(h.ctx, h.inst, "905552222222"); lid != "888" {
 		t.Fatal("history LID mapping not stored")
+	}
+	if pn, _ := h.store.PNForLID(h.ctx, h.inst, "777"); pn != "905553333333" {
+		t.Fatalf("conversation LID mapping not stored: %q", pn)
 	}
 	if queued, _ := h.store.HistoryQueueLength(h.ctx, h.inst); queued != 0 {
 		t.Fatalf("%d history jobs left", queued)
