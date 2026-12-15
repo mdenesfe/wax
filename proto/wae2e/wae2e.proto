@@ -60,6 +60,16 @@ message ContextInfo {
 	repeated string  mentionedJID  = 15;
 	optional uint32  forwardingScore = 21;
 	optional bool    isForwarded   = 22;
+	// The card of the ad or post the sender opened the chat from.
+	message ExternalAdReplyInfo {
+		optional string title      = 1;
+		optional string body       = 2;
+		optional bytes  thumbnail  = 6;
+		optional string sourceType = 7;
+		optional string sourceID   = 8;
+		optional string sourceURL  = 9;
+	}
+	optional ExternalAdReplyInfo externalAdReply = 28;
 }
 
 message ExtendedTextMessage {

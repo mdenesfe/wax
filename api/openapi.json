@@ -5489,6 +5489,9 @@
           "preview": {
             "$ref": "#/components/schemas/MessagePreview"
           },
+          "ad": {
+            "$ref": "#/components/schemas/MessageAd"
+          },
           "contacts": {
             "type": "array",
             "items": {
@@ -5993,6 +5996,34 @@
           "id",
           "type"
         ],
+        "additionalProperties": false
+      },
+      "MessageAd": {
+        "type": "object",
+        "description": "The card of the ad or post the sender opened the chat from (a \"click to WhatsApp\" ad), as WhatsApp attached it to the message.",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "body": {
+            "type": "string"
+          },
+          "source_type": {
+            "type": "string",
+            "description": "What was clicked, as WhatsApp names it (\"ad\", \"post\")."
+          },
+          "source_id": {
+            "type": "string"
+          },
+          "source_url": {
+            "type": "string",
+            "description": "The address of the ad or post."
+          },
+          "thumbnail_base64": {
+            "type": "string",
+            "description": "A small JPEG shown on the card, base64."
+          }
+        },
         "additionalProperties": false
       },
       "MessagePreview": {

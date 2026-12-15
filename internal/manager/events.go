@@ -47,6 +47,9 @@ type MessageJSON struct {
 	Reaction       *ReactionJSON `json:"reaction,omitempty"`
 	// Preview is the link card of a text message, as its sender attached it.
 	Preview *PreviewJSON `json:"preview,omitempty"`
+	// Ad is the ad or post the sender opened the chat from ("click to
+	// WhatsApp"): the card WhatsApp shows above the message.
+	Ad *AdJSON `json:"ad,omitempty"`
 	// Contacts are the cards of a contact message (type contact).
 	Contacts []ContactCardJSON `json:"contacts,omitempty"`
 	// Location is the pin of a location message (type location).
@@ -90,6 +93,19 @@ type PreviewJSON struct {
 	Title       string `json:"title,omitempty"`
 	Description string `json:"description,omitempty"`
 	Thumbnail   []byte `json:"thumbnail_base64,omitempty"` // a small JPEG
+}
+
+// AdJSON is the card of the ad or post a chat was opened from, as WhatsApp
+// attached it to the person's message.
+type AdJSON struct {
+	Title string `json:"title,omitempty"`
+	Body  string `json:"body,omitempty"`
+	// SourceType is what was clicked, as WhatsApp names it ("ad", "post");
+	// SourceID is its id there and SourceURL its address.
+	SourceType string `json:"source_type,omitempty"`
+	SourceID   string `json:"source_id,omitempty"`
+	SourceURL  string `json:"source_url,omitempty"`
+	Thumbnail  []byte `json:"thumbnail_base64,omitempty"` // a small JPEG
 }
 
 // ContactCardJSON is one contact card: the name on the bubble and the
@@ -352,7 +368,7 @@ func DescribeMessage(instance string, chat wabin.JID, id string, m *wae2e.Messag
 }
 
 // describeContext adds what a message's context info says: the quoted
-// message, mentions and forwarding.
+// message, mentions, forwarding and the ad the chat was opened from.
 func describeContext(out *MessageJSON, instance string, chat wabin.JID, ci *wae2e.ContextInfo) {
 	if ci == nil {
 		return
@@ -372,6 +388,10 @@ func describeContext(out *MessageJSON, instance string, chat wabin.JID, ci *wae2
 		out.Mentions = append(out.Mentions, PersonJSON{JID: j})
 	}
 	out.Forwarded, out.ForwardingScore = ci.GetIsForwarded(), ci.GetForwardingScore()
+	if ad := ci.GetExternalAdReply(); ad.GetTitle() != "" || ad.GetBody() != "" || ad.GetSourceURL() != "" {
+		out.Ad = &AdJSON{Title: ad.GetTitle(), Body: ad.GetBody(), SourceType: ad.GetSourceType(), SourceID: ad.GetSourceID(),
+			SourceURL: ad.GetSourceURL(), Thumbnail: ad.GetThumbnail()}
+	}
 }
 
 func jidStr(j wabin.JID) string {

@@ -104,6 +104,19 @@ func TestDescribeMessageCards(t *testing.T) {
 		t.Fatalf("plain text got a card: %+v", d.Preview)
 	}
 
+	// A message written from a "click to WhatsApp" ad carries the ad's card.
+	fromAd := describe(&wae2e.Message{ExtendedTextMessage: &wae2e.ExtendedTextMessage{Text: proto.String("Can I get more info?"),
+		ContextInfo: &wae2e.ContextInfo{ExternalAdReply: &wae2e.ContextInfo_ExternalAdReplyInfo{Title: proto.String("Water well"),
+			Body: proto.String("One share"), SourceType: proto.String("ad"), SourceID: proto.String("120"),
+			SourceURL: proto.String("https://fb.me/abc"), Thumbnail: []byte{0xff, 0xd8}}}}})
+	if a := fromAd.Ad; fromAd.Type != "text" || a == nil || a.Title != "Water well" || a.Body != "One share" || a.SourceType != "ad" ||
+		a.SourceID != "120" || a.SourceURL != "https://fb.me/abc" || len(a.Thumbnail) != 2 {
+		t.Fatalf("ad card = %+v (type %s)", fromAd.Ad, fromAd.Type)
+	}
+	if link.Ad != nil {
+		t.Fatalf("link message got an ad card: %+v", link.Ad)
+	}
+
 	vcard := "BEGIN:VCARD\r\nVERSION:3.0\r\nN:;Ay\\, Zeynep;;;\r\nFN:Ay\\, Zeynep\r\nitem1.TEL;waid=905551112233:+90 555 111 22 33\r\nTEL;type=WORK:0212 000 00 00\r\nEND:VCARD"
 	contact := describe(&wae2e.Message{ContactMessage: &wae2e.ContactMessage{DisplayName: proto.String("Zeynep"), Vcard: proto.String(vcard),
 		ContextInfo: &wae2e.ContextInfo{StanzaID: proto.String("Q1")}}})
