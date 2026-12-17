@@ -2548,6 +2548,268 @@
         "description": "Sends \"typing...\" (`typing: true`), \"recording audio...\" (with `audio: true`) or stops it (`typing: false`). WhatsApp also clears it when the next message arrives."
       }
     },
+    "/v1/instances/{id}/chats/{chat}/block": {
+      "post": {
+        "summary": "Block or unblock a contact",
+        "security": [
+          {
+            "tenantKey": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Done."
+          },
+          "502": {
+            "description": "WhatsApp failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such instance in this tenant, or the phone number has no WhatsApp account.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Instance not connected or not running on any node.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Wrong key type, or quota reached.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Tenant rate limit; see Retry-After.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Instance name."
+          },
+          {
+            "name": "chat",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Contact JID (or phone number)."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Block"
+              }
+            }
+          }
+        },
+        "tags": [
+          "messages"
+        ],
+        "description": "Adds the user of a 1:1 chat to the account's blocklist (`blocked: true`) or removes them (`blocked: false`). A blocked contact can no longer message or call the account. Groups cannot be blocked."
+      }
+    },
+    "/v1/instances/{id}/chats/{chat}/archive": {
+      "post": {
+        "summary": "Archive or unarchive a chat",
+        "security": [
+          {
+            "tenantKey": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Done."
+          },
+          "502": {
+            "description": "WhatsApp failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such instance in this tenant.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Instance not connected or not running on any node.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Wrong key type, or quota reached.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Tenant rate limit; see Retry-After.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The chat settings are not synced with the phone yet, or cannot be verified for this account.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Instance name."
+          },
+          {
+            "name": "chat",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Contact or group JID (or phone number)."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Archive"
+              }
+            }
+          }
+        },
+        "tags": [
+          "messages"
+        ],
+        "description": "Archives the chat on all devices of the account (`archived: true`) or brings it back (`archived: false`). Archiving also unpins the chat. The change comes back as a `chat_update` webhook event. Needs the account's chat settings to be synced with the phone and verifiable (see 409)."
+      }
+    },
     "/v1/instances/{id}/contacts/check": {
       "post": {
         "summary": "Check which phone numbers have a WhatsApp account",
@@ -5756,6 +6018,32 @@
         "additionalProperties": false,
         "required": [
           "from"
+        ]
+      },
+      "Block": {
+        "type": "object",
+        "properties": {
+          "blocked": {
+            "type": "boolean",
+            "description": "true blocks the contact, false unblocks."
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "blocked"
+        ]
+      },
+      "Archive": {
+        "type": "object",
+        "properties": {
+          "archived": {
+            "type": "boolean",
+            "description": "true archives the chat, false unarchives."
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "archived"
         ]
       },
       "GroupInfo": {

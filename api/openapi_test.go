@@ -92,7 +92,7 @@ func TestOpenAPIContract(t *testing.T) {
 		"Instance": instanceJSON{}, "InstanceCreate": instanceRequest{}, "InstancePatch": instancePatch{},
 		"SendRequest": sendRequest{}, "MediaUpload": mediaRequest{}, "SendResponse": sendResponse{}, "OutboxItem": outboxJSON{},
 		"Chat": chatJSON{}, "Message": manager.MessageJSON{}, "Media": manager.MediaJSON{}, "Reaction": manager.ReactionJSON{},
-		"MarkRead": markReadRequest{}, "Presence": presenceRequest{}, "Typing": typingRequest{}, "RejectCall": rejectCallRequest{},
+		"MarkRead": markReadRequest{}, "Presence": presenceRequest{}, "Typing": typingRequest{}, "RejectCall": rejectCallRequest{}, "Block": blockRequest{}, "Archive": archiveRequest{},
 		"GroupInfo": groupJSON{}, "GroupParticipant": participantJSON{},
 		"WebhookEnvelope": manager.Envelope{}, "ForwardRequest": forwardRequest{}, "LocationRequest": locationRequest{}, "ContactRequest": contactRequest{},
 		"EditRequest": editRequest{}, "LinkPreview": previewRequest{},

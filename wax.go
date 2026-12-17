@@ -342,6 +342,24 @@ func (c *Client) RejectCall(ctx context.Context, from JID, callID string) error 
 	return cl.RejectCall(ctx, from, callID)
 }
 
+// SetBlocked blocks or unblocks a user.
+func (c *Client) SetBlocked(ctx context.Context, user JID, blocked bool) error {
+	cl, err := c.active()
+	if err != nil {
+		return err
+	}
+	return cl.SetBlocked(ctx, user, blocked)
+}
+
+// SetArchived archives or unarchives a chat on all devices of the account.
+func (c *Client) SetArchived(ctx context.Context, chat JID, archived bool) error {
+	cl, err := c.active()
+	if err != nil {
+		return err
+	}
+	return cl.SetArchived(ctx, chat, archived)
+}
+
 // GroupInfo returns a group's metadata and members.
 func (c *Client) GroupInfo(ctx context.Context, group JID) (*GroupInfo, error) {
 	cl, err := c.active()

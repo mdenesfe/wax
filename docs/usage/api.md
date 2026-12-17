@@ -598,6 +598,34 @@ curl -X POST $WAX/v1/instances/main/chats/905551111111/typing -H "Authorization:
 Add `"audio": true` to show "recording audio..." instead. Answers `204`.
 WhatsApp clears it by itself when the next message arrives.
 
+## Blocking and archiving
+
+Blocks a contact, or unblocks with `false`. A blocked contact can no longer
+message or call the account:
+
+```bash
+curl -X POST $WAX/v1/instances/main/chats/905551111111/block -H "Authorization: Bearer $WAX_KEY" -H "Content-Type: application/json" \
+  -d '{"blocked": true}'
+```
+
+Only a contact can be blocked, not a group (`400`). A phone number without
+a WhatsApp account answers `404`. Answers `204`.
+
+Archives a chat on all devices of the account, or brings it back with
+`false`. Archiving also unpins the chat, as the phone does:
+
+```bash
+curl -X POST $WAX/v1/instances/main/chats/905551111111/archive -H "Authorization: Bearer $WAX_KEY" -H "Content-Type: application/json" \
+  -d '{"archived": true}'
+```
+
+Answers `204`; the change also arrives as a `chat_update` webhook. Chat
+settings are signed with keys and a running hash shared with the phone, so
+the call answers `409` until they have been synced after pairing, and for
+accounts whose settings cannot be verified (see
+[the app state chapter](../protocol/08-app-state.md)); change the chat on
+the phone then.
+
 ## Calls
 
 wax cannot take calls, but it can reject them. Incoming calls arrive as

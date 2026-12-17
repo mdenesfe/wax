@@ -120,6 +120,7 @@ How these fields work is described in
 | `MarkRead(ctx, chat, sender, ids)` | read receipts |
 | `SendPresence`, `SendChatPresence`, `SubscribePresence` | online status, typing |
 | `RejectCall` | declines a call |
+| `SetBlocked`, `SetArchived` | blocks a contact, archives a chat |
 | `GroupInfo`, `JoinedGroups` | groups, members and communities |
 | `Profile`, `ProfilePicture` | about text, devices, business profile; pictures |
 | `IsLoggedIn`, `OwnJID`, `Logout` | the session |

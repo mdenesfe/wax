@@ -76,6 +76,16 @@ type rejectCallRequest struct {
 	From string `json:"from"`
 }
 
+// blockRequest and archiveRequest carry the wanted state; it is required,
+// so an empty body cannot unblock or unarchive by accident.
+type blockRequest struct {
+	Blocked *bool `json:"blocked"`
+}
+
+type archiveRequest struct {
+	Archived *bool `json:"archived"`
+}
+
 type tenantRequest struct {
 	ID                string `json:"id"`
 	Name              string `json:"name"`

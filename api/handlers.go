@@ -924,6 +924,70 @@ func (s *Server) rejectCall(w http.ResponseWriter, r *http.Request, in *manager.
 	s.act(w, r, in, func(cl *client.Client) error { return cl.RejectCall(r.Context(), from, r.PathValue("call")) })
 }
 
+// block blocks or unblocks the user of a 1:1 chat.
+func (s *Server) block(w http.ResponseWriter, r *http.Request, in *manager.Instance) {
+	var req blockRequest
+	if err := decode(r, &req); err != nil {
+		s.fail(w, err)
+		return
+	}
+	chat, err := recipient(r.PathValue("chat"))
+	if err != nil {
+		s.fail(w, err)
+		return
+	}
+	if req.Blocked == nil || (chat.Server != wabin.ServerUser && chat.Server != wabin.ServerLID) {
+		s.fail(w, badRequest("blocked is required and the chat must be a user"))
+		return
+	}
+	cl, err := connected(in)
+	if err != nil {
+		s.fail(w, err)
+		return
+	}
+	switch err := cl.SetBlocked(r.Context(), chat, *req.Blocked); {
+	case err == nil:
+		w.WriteHeader(http.StatusNoContent)
+	case errors.Is(err, client.ErrNotOnWhatsApp):
+		writeError(w, http.StatusNotFound, errors.New("this number has no WhatsApp account"))
+	default:
+		s.upstream(w, r, err)
+	}
+}
+
+// archive archives or unarchives a chat on all devices of the account.
+func (s *Server) archive(w http.ResponseWriter, r *http.Request, in *manager.Instance) {
+	var req archiveRequest
+	if err := decode(r, &req); err != nil {
+		s.fail(w, err)
+		return
+	}
+	chat, err := recipient(r.PathValue("chat"))
+	if err != nil {
+		s.fail(w, err)
+		return
+	}
+	if req.Archived == nil {
+		s.fail(w, badRequest("archived is required"))
+		return
+	}
+	cl, err := connected(in)
+	if err != nil {
+		s.fail(w, err)
+		return
+	}
+	switch err := cl.SetArchived(r.Context(), chat, *req.Archived); {
+	case err == nil:
+		w.WriteHeader(http.StatusNoContent)
+	case errors.Is(err, client.ErrAppStateNotReady):
+		writeError(w, http.StatusConflict, errors.New("chat settings are not synced with the phone yet"))
+	case errors.Is(err, client.ErrAppStateUnverified):
+		writeError(w, http.StatusConflict, errors.New("chat settings of this account cannot be verified; change it on the phone"))
+	default:
+		s.upstream(w, r, err)
+	}
+}
+
 // picture serves a contact's or group's profile picture (looked up and
 // cached by the node running the instance; 404 when there is none or it
 // is hidden).

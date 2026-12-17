@@ -123,6 +123,8 @@ func (s *Server) routeTable() []route {
 		{pattern: "POST /v1/instances/{id}/contacts/check", instance: s.checkPhones},
 		{pattern: "GET /v1/instances/{id}/groups/{group}", instance: s.groupInfo},
 		{pattern: "POST /v1/instances/{id}/calls/{call}/reject", instance: s.rejectCall},
+		{pattern: "POST /v1/instances/{id}/chats/{chat}/block", instance: s.block},
+		{pattern: "POST /v1/instances/{id}/chats/{chat}/archive", instance: s.archive},
 	}
 }
 

@@ -227,6 +227,20 @@ After a successful 1:1 send, `issueToken` runs in the background:
 
 It is skipped if `sent_at` falls in the current bucket, for non-user JIDs, and for user `0` (WhatsApp's own announcements). On success `sent_at` is updated.
 
+## Blocking
+
+`Client.SetBlocked` adds a user to the account's blocklist or removes them:
+
+```xml
+<iq to="s.whatsapp.net" type="set" xmlns="blocklist">
+  <item action="block" jid="<lid>" pn_jid="<phone number jid>"/>
+</iq>
+```
+
+`action` is `block` or `unblock`. The entry is addressed by LID: for a phone number wax uses the stored mapping or asks the server (`resolveLID`), and a number without a LID fails with `ErrNotOnWhatsApp`. `pn_jid` is sent only when blocking, and only if the phone number is known. The result carries the new `<list>`; an answer without it is treated as a failure. wax does not store the blocklist and does not read it (`type="get"`), and it does not handle the notification sent when another device changes it.
+
+This follows other implementations of the protocol; it has not been confirmed against a real account yet.
+
 ## Rate limiting
 
 Profile lookups run one at a time (`profileSlot`). If the profile usync fails with IQ error code `429` (rate-overlimit), wax stores a hold of one minute (`profileHold`) and returns `ErrRateLimited`; every profile lookup during the hold fails immediately without asking the server. Cached profiles are still served. There is no equivalent hold for picture lookups or for the device and LID usyncs used when sending; those only see an ordinary IQ error. The REST API maps such upstream failures to HTTP 502.

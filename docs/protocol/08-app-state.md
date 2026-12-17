@@ -257,9 +257,40 @@ It is rate limited to once per hour per collection (in memory). The phone's answ
 
 If a key is missing during recovery, the response is dropped silently; the recovery can be requested again later.
 
+## Sending a change
+
+`Client.SetArchived` is the only change wax sends. It is one patch to `regular_low`, built on our stored version of the collection:
+
+```xml
+<iq to="s.whatsapp.net" type="set" xmlns="w:sync:app:state">
+  <sync>
+    <collection name="regular_low" version="<our version>" return_snapshot="false">
+      <patch>SyncdPatch</patch>
+    </collection>
+  </sync>
+</iq>
+```
+
+The `SyncdPatch` carries the mutations, the id of the newest app state key we hold, and the snapshot and patch MACs computed for the next version (`appstate.SealPatch`). Its own `version` field is left out; the `<collection>` names the version it builds on.
+
+| Mutation | Index | `SyncActionData.version` | Value |
+|---|---|---|---|
+| Archive or unarchive | `["archive", <chat>]` | 3 | `archiveChatAction{archived, messageRange}`; the range holds the timestamp (seconds) and key of the chat's newest message we hold, or just the current time |
+| Unpin (only when archiving) | `["pin_v1", <chat>]` | 5 | `pinAction{pinned: false}` |
+
+`SyncActionValue.timestamp` is the current time in milliseconds.
+
+After a result, wax syncs the collection: the server hands our own patch back like any other, and applying it is what advances the stored version and LTHash, updates `wax_chats` and emits `AppStateChange` and `ChatUpdate`. Nothing is written locally before that.
+
+If the answer's `<collection>` has `type="error"` with `<error code="409">`, another device changed the collection first. wax syncs and signs the patch once more on the new version; a second conflict, or any other code, is returned as an error.
+
+No patch is sent when the collection was never synced, when no key is stored, or when the collection is in the "unverified" state: its hash is known not to match the server's, so a patch signed with it would not verify on the other devices.
+
+The wire format above follows other implementations of the protocol and passes wax's own verification on the receiving side (the fake server test). It has not been confirmed against a real account yet, in particular whether the phone accepts an archive without the full message range.
+
 ## Not implemented
 
-- Sending app state changes (mute, pin, archive from wax). `appstate.EncodeMutation` and `appstate.SealPatch` build valid mutations and patches but are only used by tests; there is no code that uploads a patch.
+- Sending other app state changes (mute, pin, mark as read, contact names).
 - Conflict resolution by action timestamp.
 - Applying star, delete-for-me, clear-chat and delete-chat actions to stored messages.
 - The `fingerprint` and `timestamp` of keys are stored but not used to choose or expire keys.
@@ -270,7 +301,8 @@ If a key is missing during recovery, the response is dropped silently; the recov
 |---|---|
 | Collection names, LTHash, key expansion, MAC formulas | `internal/appstate/appstate.go` (`lthashOp`, `HashState`, `ExpandKeys`, `SnapshotMAC`, `PatchMAC`, `ContentMAC`, `IndexMAC`) |
 | Mutation decoding, snapshot and patch verification, recovery records | `internal/appstate/decode.go` (`decodeMutation`, `ApplySnapshot`, `advanceHash`, `ApplyPatch`, `ApplyRecovery`) |
-| Building mutations and patches (tests) | `internal/appstate/encode.go` (`EncodeMutation`, `SealPatch`) |
+| Building mutations and patches | `internal/appstate/encode.go` (`EncodeMutation`, `SealPatch`) |
+| Sending a change (archive) | `internal/client/chatstate.go` (`SetArchived`, `archiveMutations`, `sendAppState`, `sendPatchLocked`), tested in `internal/client/chatstate_test.go` |
 | Sync loop, IQ, blob download, derived tables, key requests, key share | `internal/client/appsync.go` (`syncAllAppState`, `syncAppState`, `syncAppStateLocked`, `fetchAppStatePatches`, `readPatch`, `applyAppState`, `applyMutation`, `maybeRequestKeys`, `handleKeyShare`, `sendPeerMessage`) |
 | Fatal recovery request and response | `internal/client/recovery.go` (`requestRecovery`, `handlePeerDataResponse`, `applyRecovery`) |
 | `server_sync` notification, sync after login | `internal/client/handlers.go` (`onServerSync`, post-login setup) |

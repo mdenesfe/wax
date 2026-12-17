@@ -40,6 +40,22 @@ func (s *Store) AppStateKey(ctx context.Context, instanceID string, keyID []byte
 	return s.sealer.open(enc, adFor(asKeyTable, "key_data", instanceID, fmt.Sprintf("%x", keyID)))
 }
 
+// LatestAppStateKey returns the id and data of the newest key the phone
+// shared (by the key's own timestamp), or ErrNotFound.
+func (s *Store) LatestAppStateKey(ctx context.Context, instanceID string) (keyID, keyData []byte, err error) {
+	var enc []byte
+	err = s.db.QueryRow(ctx, `SELECT key_id, key_data FROM wax_appstate_keys WHERE instance_id = $1 ORDER BY key_ts DESC, key_id DESC LIMIT 1`,
+		instanceID).Scan(&keyID, &enc)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, nil, ErrNotFound
+	}
+	if err != nil {
+		return nil, nil, fmt.Errorf("store: latest app state key: %w", err)
+	}
+	keyData, err = s.sealer.open(enc, adFor(asKeyTable, "key_data", instanceID, fmt.Sprintf("%x", keyID)))
+	return keyID, keyData, err
+}
+
 // AppStateKeyCount returns how many keys we hold.
 func (s *Store) AppStateKeyCount(ctx context.Context, instanceID string) (int, error) {
 	var n int

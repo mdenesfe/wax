@@ -328,6 +328,27 @@ func TestAPIEndToEnd(t *testing.T) {
 		t.Fatalf("chatstate of a chat with a known LID: %s", cs.String())
 	}
 	e.ok("POST", "/v1/instances/"+id+"/chats/abc/typing", map[string]any{"typing": true}, http.StatusBadRequest)
+
+	// Blocking goes out as a blocklist entry for the contact's LID.
+	blocked := make(chan int, 1)
+	go func() {
+		status, _ := e.call("POST", "/v1/instances/"+id+"/chats/905552222222/block", map[string]any{"blocked": true}, e.key)
+		blocked <- status
+	}()
+	bl, err := c.ReadIQ(e.ctx, "blocklist")
+	mustT(t, err)
+	item, _ := bl.Child("item")
+	if j, _ := item.AttrJID("jid"); j.String() != "777000111@lid" || item.Attrs["action"] != "block" {
+		t.Fatalf("blocklist item %s", bl.String())
+	}
+	mustT(t, c.Send(e.ctx, fakewa.Result(bl.Attrs["id"].(string), wabin.Node{Tag: "list"})))
+	if status := <-blocked; status != http.StatusNoContent {
+		t.Fatalf("block answered %d", status)
+	}
+	// The wanted state is required, and only a user can be blocked.
+	e.ok("POST", "/v1/instances/"+id+"/chats/"+chat+"/block", map[string]any{}, http.StatusBadRequest)
+	e.ok("POST", "/v1/instances/"+id+"/chats/120363000000000001@g.us/block", map[string]any{"blocked": true}, http.StatusBadRequest)
+	e.ok("POST", "/v1/instances/"+id+"/chats/"+chat+"/archive", map[string]any{}, http.StatusBadRequest)
 	content, _ := proto.Marshal(&wae2e.Message{Conversation: proto.String("selam")})
 	mustT(t, e.st.PutMessage(e.ctx, internal, &store.StoredMessage{Chat: chat, ID: "M1", Sender: chat, SentAt: time.Unix(1700000000, 0), Type: "text", Content: content, Source: "live"}))
 	at := time.Unix(1700000000, 0)
