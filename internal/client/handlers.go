@@ -320,6 +320,8 @@ func (s *session) handleNotification(n *wabin.Node) {
 		s.onIdentityChange(n, from)
 	case typ == "privacy_token":
 		s.onPrivacyToken(n)
+	case typ == "mediaretry":
+		s.onMediaRetry(n)
 	case typ == "picture":
 		// A profile or group picture changed: look it up again.
 		s.c.pictures.invalidate(from.ToNonAD())

@@ -803,9 +803,31 @@ func (s *Server) downloadMedia(w http.ResponseWriter, r *http.Request, in *manag
 		s.fail(w, err)
 		return
 	}
-	data, err := cl.Download(r.Context(), &msg)
+	chat, err := wabin.ParseJID(m.Chat)
+	if err != nil {
+		s.fail(w, err)
+		return
+	}
+	var participant wabin.JID
+	if chat.Server == wabin.ServerGroup {
+		participant, _ = wabin.ParseJID(m.Sender)
+	}
+	// Expired media is asked from our phone again; the new direct path is
+	// stored so the next download goes straight to it.
+	data, changed, err := cl.DownloadOrReupload(r.Context(), &msg, chat, participant, m.FromMe, m.ID)
+	if changed {
+		if content, merr := proto.Marshal(&msg); merr != nil {
+			s.log.Warn("media re-upload: marshal message", "error", merr)
+		} else if serr := s.store.SetMessageContent(r.Context(), in.ID, m.Chat, m.ID, content); serr != nil {
+			s.log.Warn("media re-upload: store new direct path", "error", serr)
+		}
+	}
 	if errors.Is(err, client.ErrNoMedia) {
 		writeError(w, http.StatusNotFound, err)
+		return
+	}
+	if errors.Is(err, client.ErrMediaGone) {
+		writeError(w, http.StatusGone, client.ErrMediaGone)
 		return
 	}
 	if err != nil {

@@ -118,24 +118,46 @@ type downloadable interface {
 // Download fetches and decrypts the media of a message (image, video,
 // audio, document or sticker).
 func (c *Client) Download(ctx context.Context, msg *wae2e.Message) ([]byte, error) {
-	msg = unwrapMessage(msg)
-	var d downloadable
-	var typ media.Type
-	switch {
-	case msg.GetImageMessage() != nil:
-		d, typ = msg.GetImageMessage(), media.Image
-	case msg.GetVideoMessage() != nil:
-		d, typ = msg.GetVideoMessage(), media.Video
-	case msg.GetAudioMessage() != nil:
-		d, typ = msg.GetAudioMessage(), media.Audio
-	case msg.GetDocumentMessage() != nil:
-		d, typ = msg.GetDocumentMessage(), media.Document
-	case msg.GetStickerMessage() != nil:
-		d, typ = msg.GetStickerMessage(), media.Sticker
-	default:
+	d, typ, ok := mediaOf(msg)
+	if !ok {
 		return nil, ErrNoMedia
 	}
 	return c.DownloadMedia(ctx, d.GetDirectPath(), d.GetMediaKey(), d.GetFileEncSHA256(), d.GetFileSHA256(), typ)
+}
+
+// mediaOf returns the downloadable part of a message (inside any container)
+// and its media type.
+func mediaOf(msg *wae2e.Message) (downloadable, media.Type, bool) {
+	msg = unwrapMessage(msg)
+	switch {
+	case msg.GetImageMessage() != nil:
+		return msg.GetImageMessage(), media.Image, true
+	case msg.GetVideoMessage() != nil:
+		return msg.GetVideoMessage(), media.Video, true
+	case msg.GetAudioMessage() != nil:
+		return msg.GetAudioMessage(), media.Audio, true
+	case msg.GetDocumentMessage() != nil:
+		return msg.GetDocumentMessage(), media.Document, true
+	case msg.GetStickerMessage() != nil:
+		return msg.GetStickerMessage(), media.Sticker, true
+	}
+	return nil, "", false
+}
+
+// setDirectPath replaces the direct path of what mediaOf returned.
+func setDirectPath(d downloadable, path string) {
+	switch m := d.(type) {
+	case *wae2e.ImageMessage:
+		m.DirectPath = &path
+	case *wae2e.VideoMessage:
+		m.DirectPath = &path
+	case *wae2e.AudioMessage:
+		m.DirectPath = &path
+	case *wae2e.DocumentMessage:
+		m.DirectPath = &path
+	case *wae2e.StickerMessage:
+		m.DirectPath = &path
+	}
 }
 
 // DownloadMedia downloads and decrypts by explicit parameters (also used

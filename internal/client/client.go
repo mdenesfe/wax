@@ -97,10 +97,11 @@ type Client struct {
 	lidSeen          writtenCache  // pn user -> lid user already stored
 	nameSeen         writtenCache  // jid -> push name already stored
 
-	available   atomic.Bool  // we announced presence "available"
-	pushName    atomic.Value // string; our display name from app state
-	mediaScheme string       // tests only: "http" for a local media server
-	retries     retryCounter
+	available    atomic.Bool  // we announced presence "available"
+	pushName     atomic.Value // string; our display name from app state
+	mediaScheme  string       // tests only: "http" for a local media server
+	retries      retryCounter
+	mediaRetries mediaRetries // media re-upload requests waiting for the phone
 
 	mu      sync.Mutex
 	current *session // nil while disconnected

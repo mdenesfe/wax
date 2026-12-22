@@ -219,11 +219,83 @@ It returns `client.ErrNoMedia` when:
 - the direct path or the media key is empty.
 
 An HTTP 404 or 410 from the media server is **not** translated into
-`ErrNoMedia`; it is returned as a wrapped `*media.HTTPError`. The REST
-endpoint that downloads a stored message's media maps `ErrNoMedia` to
-404 and any other failure, including expired media, to 502 ("upstream request
-failed"). The downloaded bytes are served with `X-Content-Type-Options:
-nosniff` and `Content-Disposition: attachment`.
+`ErrNoMedia`; it is returned as a wrapped `*media.HTTPError`.
+
+`Client.DownloadOrReupload` is `Download` plus the re-upload below: when the
+download fails with 403, 404 or 410 (or the message has a media key but no
+direct path) it asks our phone for the file again, downloads from the new
+direct path and writes that path into the message, reporting that it
+changed. The REST endpoint that downloads a stored message's media uses it
+and stores the changed message, so the next download goes straight to the
+new path. It maps `ErrNoMedia` to 404, `ErrMediaGone` (the phone does not
+have the file either) to 410, and any other failure, including a phone that
+does not answer, to 502 ("upstream request failed"). The downloaded bytes
+are served with `X-Content-Type-Options: nosniff` and `Content-Disposition:
+attachment`.
+
+## Media re-upload
+
+The media servers keep a file only for a while. After that its direct path
+answers 403, 404 or 410, and only the phones of the chat still hold the
+file. This is common for media from [history sync](09-history-sync.md). A
+companion asks its own primary phone to upload the file again; the phone
+answers with the new direct path.
+
+### Request: a `server-error` receipt
+
+```xml
+<receipt id="<message id>" to="<our number, no device>@s.whatsapp.net" type="server-error">
+  <encrypt>
+    <enc_p>ciphertext</enc_p>
+    <enc_iv>12-byte iv</enc_iv>
+  </encrypt>
+  <rmr jid="<chat>" from_me="true|false" participant="<author, groups only>"/>
+</receipt>
+```
+
+`rmr` names the message by its key: the chat as stored, whether we sent it,
+and in a group its author (without device).
+
+The payload is a `ServerErrorReceipt` protobuf, `{ string stanzaID = 1; }`
+holding the message id, encrypted with AES-256-GCM:
+
+```
+key = HKDF-SHA256(ikm = mediaKey, salt = none, info = "WhatsApp Media Retry Notification", 32)
+iv  = 12 random bytes
+enc_p = AES-GCM-Seal(key, iv, plaintext, additionalData = message id)
+```
+
+The key comes from the message's own media key, so only devices that can
+decrypt the media can ask for it.
+
+### Answer: a `mediaretry` notification
+
+```xml
+<notification from="<our number>" id="<message id>" type="mediaretry" t="…">
+  <rmr jid="<chat>" from_me="…" participant="…"/>
+  <encrypt><enc_p>…</enc_p><enc_iv>…</enc_iv></encrypt>
+</notification>
+```
+
+The notification id is the message id. It is acknowledged like other
+notifications. `enc_p` decrypts with the same key, the iv from `enc_iv` and
+the message id as additional data, to a `MediaRetryNotification`:
+
+| Field | Number | Meaning |
+| ----- | ------ | ------- |
+| `stanzaID` | 1 | the message id; wax checks it matches the request |
+| `directPath` | 2 | the new direct path, set on success |
+| `result` | 3 | `ResultType`: 0 general error, 1 success, 2 not found, 3 decryption error |
+| `messageSecret` | 4 | not read by wax |
+
+Instead of `encrypt` the notification can carry `<error code="…"/>`. The
+meaning of the codes is not documented here; wax treats any error, and any
+result other than success, as `ErrMediaGone` and keeps the code in the error
+text.
+
+The phone must be online. wax waits 30 seconds for the answer and then gives
+up; a later download asks again. wax encodes and decodes these two small
+protobufs directly with `protowire` instead of adding them to `proto/`.
 
 ### Keeping tokens out of logs
 
@@ -417,6 +489,8 @@ is HTTPS on `whatsapp.net` or a subdomain, and fetches with a plain `GET`
 - Streaming or ranged transfers: whole files are held in memory.
 - Using the ref key, the `handle` from the upload response, or the message
   `url` for downloads.
+- Remembering that the phone answered a re-upload with "not found": every
+  download of such a message asks the phone again.
 - Upload failover to other hosts, and re-fetching `media_conn` after a
   download 401/403.
 
@@ -432,7 +506,9 @@ is HTTPS on `whatsapp.net` or a subdomain, and fetches with a plain `GET`
 | Backoff policy | `internal/backoff`: `Policy.Delay` |
 | `media_conn` IQ and cache | `internal/client/mediaops.go`: `Client.mediaConn`, `mediaState` |
 | Upload with auth refresh | `internal/client/mediaops.go`: `Client.Upload` |
-| Download message media | `internal/client/mediaops.go`: `Client.Download`, `Client.DownloadMedia`, `ErrNoMedia` |
+| Download message media | `internal/client/mediaops.go`: `Client.Download`, `Client.DownloadMedia`, `mediaOf`, `setDirectPath`, `ErrNoMedia` |
+| Media re-upload | `internal/client/mediaretry.go`: `Client.DownloadOrReupload`, `Client.ReuploadMedia`, `session.onMediaRetry`, `sealMediaRetryRequest`, `openMediaRetryResult`, `ErrMediaGone` |
+| Storing the new direct path | `internal/store/sync.go`: `Store.SetMessageContent` |
 | Building media messages | `internal/client/mediaops.go`: `Client.SendMedia`, `addPreview`, `KindForMIME` |
 | WebM to Ogg Opus | `internal/media/webm.go`: `WebMToOgg`, `readWebM`, `blockFrame`, `vint`, `opusSamples`, `opusHead`, `opusTags`, `oggWriter.page`, `oggCRC` |
 | REST media input | `api/handlers.go`: `mediaRequest.media` |

@@ -2078,8 +2078,18 @@
               }
             }
           },
+          "410": {
+            "description": "The media servers no longer have the file and our phone could not upload it again.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
           "502": {
-            "description": "Media servers failed.",
+            "description": "Media servers failed, or the phone did not answer the re-upload request.",
             "content": {
               "application/json": {
                 "schema": {

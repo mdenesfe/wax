@@ -267,6 +267,7 @@ Stanzas wax cannot process yet (unimplemented notification types, newsletter and
 | `encrypt` from the server with `<count>` | prekey count low, ack, upload prekeys |
 | `encrypt` from a user with `<identity>` | drop that user's Signal sessions, ack (left unacked if the delete fails) |
 | `privacy_token` | privacy tokens |
+| `mediaretry` | ack, answer handed to the waiting media re-upload ([media](10-media.md#media-re-upload)) |
 | `picture`, `status` | profile caches invalidated, ack |
 | `disappearing_mode`, `mex` | acked, otherwise ignored |
 | anything else | deferred and acked |

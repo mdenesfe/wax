@@ -257,6 +257,18 @@ type StoredMessage struct {
 	EditedAt         *time.Time // set when the sender edited the message
 }
 
+// SetMessageContent replaces the content of a stored message, as GetMessage
+// returned it (chat is the stored chat). Used when a media message gets a new
+// direct path after a re-upload; it is not an edit, so edited_at is kept.
+func (s *Store) SetMessageContent(ctx context.Context, instanceID, chat, id string, content []byte) error {
+	_, err := s.db.Exec(ctx, `UPDATE wax_messages SET content = $4 WHERE instance_id = $1 AND chat = $2 AND message_id = $3`,
+		instanceID, chat, id, s.sealer.seal(content, adFor(msgTable, "content", instanceID, chat, id)))
+	if err != nil {
+		return fmt.Errorf("store: set message content: %w", err)
+	}
+	return nil
+}
+
 // PutMessage stores a message; an existing row (same chat and id) is kept.
 func (s *Store) PutMessage(ctx context.Context, instanceID string, m *StoredMessage) error {
 	var content []byte
