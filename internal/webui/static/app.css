@@ -535,3 +535,29 @@ body.resizing { cursor: col-resize; user-select: none; }
   .pane-wrap, .pane { width: auto !important; }
   .wa-bubble { max-width: 85%; }
 }
+
+/* --- instagram ------------------------------------------------------------- */
+
+.ig-nav { margin-top: 12px; display: flex; flex-direction: column; min-height: 0; }
+.ig-state { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 16px 10px; }
+/* The sign-in window keeps its proportions (420 x 720) and fits the screen. */
+.dialog.ig-dialog { width: auto; max-width: 100%; }
+.ig-screen { position: relative; height: min(720px, calc(100vh - 150px)); aspect-ratio: 420 / 720; max-width: 100%; display: grid; place-items: center;
+  border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; background: var(--muted); touch-action: none; }
+.ig-screen img { position: absolute; inset: 0; width: 100%; height: 100%; user-select: none; }
+.ig-screen img[hidden] { display: none; }
+.ig-screen:focus-within { outline: 2px solid var(--foreground); outline-offset: 1px; }
+.ig-keys { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: default; font-size: 16px; }
+.ig-older { align-self: center; }
+.ig-share { width: 260px; max-width: 100%; padding-bottom: 2px; }
+.ig-share .text { display: block; margin: 2px 0; }
+.ig-share a:last-child { color: var(--wa); text-decoration: none; }
+.ig-share-title { font-weight: 600; }
+.ig-video .wa-img { margin-bottom: 0; }
+.ig-reactions { width: fit-content; margin: 6px 0 -2px; padding: 1px 7px; border: 1px solid var(--border); border-radius: 999px; background: var(--card); }
+.info-card a { text-decoration: none; }
+/* Without room beside the conversation, the profile opens over it. */
+.ig-split { container-type: inline-size; }
+@container (max-width: 680px) {
+  .ig-pane { position: absolute; top: 0; right: 0; bottom: 0; z-index: 4; max-width: 100%; box-shadow: -8px 0 24px rgb(0 0 0 / 0.18); }
+}

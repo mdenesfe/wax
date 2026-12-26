@@ -378,9 +378,14 @@ func (s *Store) MarkWebhook(ctx context.Context, id int64, status string, next t
 	return err
 }
 
-// PurgeWebhooks deletes delivered rows older than age.
+// PurgeWebhooks deletes delivered rows older than age, of instances and of
+// Instagram accounts.
 func (s *Store) PurgeWebhooks(ctx context.Context, age time.Duration) error {
-	_, err := s.db.Exec(ctx, `DELETE FROM wax_webhook_queue WHERE status <> 'pending' AND created_at < $1`, time.Now().Add(-age))
+	before := time.Now().Add(-age)
+	if _, err := s.db.Exec(ctx, `DELETE FROM wax_webhook_queue WHERE status <> 'pending' AND created_at < $1`, before); err != nil {
+		return err
+	}
+	_, err := s.db.Exec(ctx, `DELETE FROM wax_instagram_webhooks WHERE status <> 'pending' AND created_at < $1`, before)
 	return err
 }
 

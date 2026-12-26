@@ -32,6 +32,10 @@ func Sign(secret, body []byte) string {
 	return "sha256=" + hex.EncodeToString(cryptoutil.HMACSHA256(secret, body))
 }
 
+// WebhookClient returns the client webhooks are delivered with, for the
+// Instagram accounts. allowPrivate is as in Config.
+func WebhookClient(allowPrivate bool) *http.Client { return newWebhookClient(allowPrivate) }
+
 // webhookClient does not follow redirects: a webhook must answer at the
 // configured URL.
 func newWebhookClient(allowPrivate bool) *http.Client {

@@ -21,6 +21,7 @@ services:
 
   wax:
     build: .
+    command: ["serve", "-listen", "0.0.0.0:8080", "-instagram-browser", "browser:9222"]
     depends_on:
       postgres:
         condition: service_healthy
@@ -30,6 +31,14 @@ services:
       WAX_API_KEY: ${WAX_API_KEY:-}         # required, at least 32 characters
     ports:
       - "127.0.0.1:8080:8080"
+    restart: unless-stopped
+
+  # Shows Instagram's sign-in page inside the admin interface. Its DevTools
+  # port has no authentication: only the wax container may reach it, so it is
+  # not published. Chromium's own sandbox needs the seccomp setting.
+  browser:
+    build: ./browser
+    security_opt: ["seccomp=unconfined"]
     restart: unless-stopped
 
 volumes:

@@ -38,6 +38,7 @@ prints the same list.
 | `-max-instances <n>` | `0` (no limit) | Most instances this node runs. |
 | `-tenant-rps <n>` | `20` | API requests per second per tenant on this node, for tenants without their own `requests_per_second`. |
 | `-metrics-listen <addr>` | (off) | Serve Prometheus metrics at `http://<addr>/metrics`. |
+| `-instagram-browser <host:port>` | (off) | Offer Instagram accounts, signed in through this browser. One node only; see [Instagram direct messages](../instagram/README.md). |
 
 Example:
 

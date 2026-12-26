@@ -49,6 +49,8 @@ about the manager, and the manager knows nothing about HTTP.
 | [internal/client](../internal/client) | One linked-device session: connect loop, pairing, login, messages, groups, media, sync |
 | [internal/manager](../internal/manager) | Many instances on one node, leases across nodes, outbox, webhook queue |
 | [api](../api) | REST API on Go 1.22 `ServeMux` |
+| [internal/instagram](../internal/instagram) | Instagram web client and sign-in window (see [its notes](instagram/README.md)) |
+| [internal/igmanager](../internal/igmanager) | The tenants' Instagram accounts, on one node |
 | [internal/webui](../internal/webui) | Embedded admin interface (static files) |
 | [cmd/wax](../cmd/wax) | `wax serve` (API server, default) and `wax run` (one instance on the console) |
 | [internal/testutil/fakewa](../internal/testutil/fakewa) | In-process fake WhatsApp server for tests |

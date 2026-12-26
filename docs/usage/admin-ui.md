@@ -91,6 +91,15 @@ contact's phone-number chat and LID chat are merged into one.
 | **Status** | **Communities** |
 | <picture>   <source media="(prefers-color-scheme: dark)" srcset="../images/status-dark.png">   <img alt="The status viewer" src="../images/status-light.png"> </picture>  | <picture>   <source media="(prefers-color-scheme: dark)" srcset="../images/communities-dark.png">   <img alt="Communities with their groups" src="../images/communities-light.png"> </picture>  |
 
+## Instagram accounts
+
+If the server has a sign-in browser (the compose file starts one), the sidebar
+also lists Instagram accounts. **Add Instagram account** shows Instagram's
+sign-in page; sign in there as usual, and the account opens with its chats.
+Text messages can be read and answered. See
+[Instagram direct messages](../instagram/README.md) for how it works and what
+is missing.
+
 ## Trying it without WhatsApp
 
 `cmd/wax-demo` serves the interface with made-up people, groups, a

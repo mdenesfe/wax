@@ -15,6 +15,7 @@ import (
 	"unicode"
 
 	"github.com/mdenesfe/wax/api"
+	"github.com/mdenesfe/wax/internal/igmanager"
 	"github.com/mdenesfe/wax/internal/manager"
 	"github.com/mdenesfe/wax/internal/metrics"
 	"github.com/mdenesfe/wax/internal/store"
@@ -34,6 +35,7 @@ type serveOptions struct {
 	tenantRPS            int
 	metricsListen        string
 	noUI                 bool
+	browser              string
 }
 
 // serveCommand runs the multi-instance API server.
@@ -52,6 +54,8 @@ func serveCommand(args []string) {
 	fs.IntVar(&o.maxInstances, "max-instances", 0, "most instances this node runs (0: no limit)")
 	fs.StringVar(&o.metricsListen, "metrics-listen", "", "serve Prometheus metrics at http://<addr>/metrics (keep it internal; empty: off)")
 	fs.BoolVar(&o.noUI, "no-ui", false, "serve only the API, without the admin interface at /ui/")
+	fs.StringVar(&o.browser, "instagram-browser", "", "DevTools address (host:port) of the browser that shows Instagram's sign-in page; "+
+		"offers Instagram accounts (empty: off; set it on one node only)")
 	fs.IntVar(&o.tenantRPS, "tenant-rps", api.DefaultRequestsPerSecond, "API requests per second per tenant, unless the tenant has its own limit (per node)")
 	_ = fs.Parse(args)
 	o.checkVersion = !*noVersionCheck
@@ -99,9 +103,18 @@ func serve(ctx context.Context, log *slog.Logger, o serveOptions) error {
 	}
 	defer m.Stop()
 
+	var ig *igmanager.Manager
+	if o.browser != "" {
+		ig = igmanager.New(st, log, o.browser, manager.WebhookClient(o.allowPrivateWebhooks))
+		if err := ig.Start(ctx); err != nil {
+			return err
+		}
+		defer ig.Stop()
+	}
+
 	srv := &http.Server{
 		Addr:              o.listen,
-		Handler:           api.New(m, st, apiKey, log, api.Options{DefaultRequestsPerSecond: o.tenantRPS, Metrics: reg, NoUI: o.noUI}),
+		Handler:           api.New(m, st, apiKey, log, api.Options{DefaultRequestsPerSecond: o.tenantRPS, Metrics: reg, NoUI: o.noUI, Instagram: ig}),
 		ReadHeaderTimeout: 10 * time.Second,
 		ReadTimeout:       5 * time.Minute, // large media uploads
 		WriteTimeout:      5 * time.Minute,

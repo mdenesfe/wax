@@ -23,6 +23,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/mdenesfe/wax/internal/igmanager"
 	"github.com/mdenesfe/wax/internal/manager"
 	"github.com/mdenesfe/wax/internal/metrics"
 	"github.com/mdenesfe/wax/internal/store"
@@ -52,6 +53,7 @@ type Server struct {
 	met    apiMetrics
 	// nodeHTTP forwards requests to other nodes; it shares connections.
 	nodeHTTP http.RoundTripper
+	ig       *igmanager.Manager // nil: Instagram is not offered
 }
 
 // Options are optional API settings.
@@ -63,6 +65,8 @@ type Options struct {
 	Metrics *metrics.Registry
 	// NoUI leaves out the admin interface: only the API is served.
 	NoUI bool
+	// Instagram runs the Instagram accounts (nil: disabled).
+	Instagram *igmanager.Manager
 }
 
 // New builds the API handler.
@@ -71,6 +75,7 @@ func New(m *manager.Manager, st *store.Store, apiKey string, log *slog.Logger, o
 		large:    newLargeSlots(maxLargeRequests),
 		limits:   newTenantLimiter(opts.DefaultRequestsPerSecond),
 		met:      newAPIMetrics(opts.Metrics),
+		ig:       opts.Instagram,
 		nodeHTTP: &http.Transport{ResponseHeaderTimeout: 5 * time.Minute, IdleConnTimeout: 90 * time.Second, MaxIdleConnsPerHost: 16}}
 	s.routes(!opts.NoUI)
 	return s
@@ -125,6 +130,23 @@ func (s *Server) routeTable() []route {
 		{pattern: "POST /v1/instances/{id}/calls/{call}/reject", instance: s.rejectCall},
 		{pattern: "POST /v1/instances/{id}/chats/{chat}/block", instance: s.block},
 		{pattern: "POST /v1/instances/{id}/chats/{chat}/archive", instance: s.archive},
+
+		{pattern: "GET /v1/instagram/accounts", role: roleTenant, handler: s.instagram(s.listInstagram)},
+		{pattern: "DELETE /v1/instagram/accounts/{account}", role: roleTenant, handler: s.instagram(s.deleteInstagram)},
+		{pattern: "PATCH /v1/instagram/accounts/{account}", role: roleTenant, handler: s.instagram(s.updateInstagram)},
+		{pattern: "GET /v1/instagram/accounts/{account}/chats", role: roleTenant, handler: s.instagram(s.listInstagramChats)},
+		{pattern: "GET /v1/instagram/accounts/{account}/chats/{chat}/messages", role: roleTenant, handler: s.instagram(s.listInstagramMessages)},
+		{pattern: "POST /v1/instagram/accounts/{account}/chats/{chat}/messages", role: roleTenant, handler: s.instagram(s.sendInstagram)},
+		{pattern: "POST /v1/instagram/accounts/{account}/chats/{chat}/older", role: roleTenant, handler: s.instagram(s.loadOlderInstagram)},
+		{pattern: "GET /v1/instagram/accounts/{account}/chats/{chat}/picture", role: roleTenant, handler: s.instagram(s.instagramChatPicture)},
+		{pattern: "GET /v1/instagram/accounts/{account}/chats/{chat}/messages/{mid}/media/{n}", role: roleTenant, handler: s.instagram(s.instagramMedia)},
+		{pattern: "GET /v1/instagram/accounts/{account}/chats/{chat}/messages/{mid}/share/picture", role: roleTenant, handler: s.instagram(s.instagramSharePicture)},
+		{pattern: "GET /v1/instagram/accounts/{account}/users/{user}", role: roleTenant, handler: s.instagram(s.instagramProfile)},
+		{pattern: "GET /v1/instagram/accounts/{account}/users/{user}/picture", role: roleTenant, handler: s.instagram(s.instagramUserPicture)},
+		{pattern: "POST /v1/instagram/signins", role: roleTenant, handler: s.instagram(s.startInstagramSignIn)},
+		{pattern: "GET /v1/instagram/signins/{signin}", role: roleTenant, handler: s.instagram(s.watchInstagramSignIn)},
+		{pattern: "POST /v1/instagram/signins/{signin}/input", role: roleTenant, handler: s.instagram(s.inputInstagramSignIn)},
+		{pattern: "DELETE /v1/instagram/signins/{signin}", role: roleTenant, handler: s.instagram(s.cancelInstagramSignIn)},
 	}
 }
 
@@ -346,7 +368,7 @@ func (s *Server) fail(w http.ResponseWriter, err error) {
 	case errors.Is(err, store.ErrQuotaExceeded):
 		writeError(w, http.StatusForbidden, errors.New("instance quota of this tenant reached"))
 	case errors.Is(err, store.ErrTenantNotEmpty):
-		writeError(w, http.StatusConflict, errors.New("delete the tenant's instances first"))
+		writeError(w, http.StatusConflict, errors.New("delete the tenant's accounts first"))
 	case errors.Is(err, manager.ErrInvalidID), errors.Is(err, errBadRequest):
 		writeError(w, http.StatusBadRequest, err)
 	case errors.Is(err, manager.ErrNotConnected), errors.Is(err, manager.ErrNotRunning):

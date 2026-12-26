@@ -10,6 +10,8 @@ import (
 	"testing"
 
 	"github.com/mdenesfe/wax/internal/client"
+	"github.com/mdenesfe/wax/internal/igmanager"
+	"github.com/mdenesfe/wax/internal/instagram"
 	"github.com/mdenesfe/wax/internal/manager"
 	"github.com/mdenesfe/wax/internal/store"
 )
@@ -100,6 +102,13 @@ func TestOpenAPIContract(t *testing.T) {
 		"Person": manager.PersonJSON{}, "Quoted": manager.QuotedJSON{}, "Stub": manager.StubJSON{}, "GroupSummary": groupSummary{},
 		"Profile": profileJSON{}, "GroupRef": groupRef{}, "Business": client.Business{}, "BusinessHours": client.BusinessHours{},
 		"ChatUpdate": manager.ChatUpdateJSON{}, "PhoneCheckRequest": phoneCheckRequest{}, "PhoneCheck": phoneCheckJSON{},
+		"InstagramAccount": igmanager.Account{}, "InstagramChat": igmanager.Chat{}, "InstagramMessage": igmanager.Message{},
+		"InstagramSend": instagramSendRequest{}, "InstagramSignIn": instagramSignInJSON{}, "InstagramSignInEvent": instagramSignInEvent{},
+		"InstagramSignInResult": igmanager.SignInResult{}, "InstagramInputs": instagramInputRequest{}, "InstagramInput": instagram.Input{},
+		"InstagramMedia": igmanager.Media{}, "InstagramShare": igmanager.Share{}, "InstagramReaction": igmanager.Reaction{},
+		"InstagramReply": igmanager.Reply{}, "InstagramProfile": instagram.Profile{}, "InstagramProfileLink": instagram.ProfileLink{},
+		"InstagramHook": instagramHookRequest{}, "InstagramEnvelope": igmanager.Envelope{}, "InstagramMessageEvent": igmanager.MessageEvent{},
+		"InstagramChangeEvent": igmanager.ChangeEvent{}, "InstagramStatusEvent": igmanager.StatusEvent{},
 	}
 	for name, v := range types {
 		sch, ok := s.Comp.Schemas[name]
@@ -135,7 +144,8 @@ func TestOpenAPIContract(t *testing.T) {
 	}
 
 	// Webhook events.
-	if got, want := slices.Sorted(maps.Keys(s.Hooks)), slices.Sorted(slices.Values(manager.WebhookEvents)); !slices.Equal(got, want) {
+	events := append(slices.Clone(manager.WebhookEvents), igmanager.EventMessage, igmanager.EventChange, igmanager.EventStatus)
+	if got, want := slices.Sorted(maps.Keys(s.Hooks)), slices.Sorted(slices.Values(events)); !slices.Equal(got, want) {
 		t.Errorf("documented webhooks %v, code emits %v", got, want)
 	}
 

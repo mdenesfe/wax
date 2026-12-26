@@ -67,3 +67,13 @@ jobs:
           tags: |
             ${{ steps.img.outputs.name }}:${{ github.ref_name }}
             ${{ steps.img.outputs.name }}:latest
+      # The browser that shows Instagram's sign-in page (wax serve
+      # -instagram-browser).
+      - uses: docker/build-push-action@v6
+        with:
+          context: ./browser
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: |
+            ${{ steps.img.outputs.name }}-browser:${{ github.ref_name }}
+            ${{ steps.img.outputs.name }}-browser:latest

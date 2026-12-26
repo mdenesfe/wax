@@ -23,6 +23,7 @@ function h(tag, attrs, ...children) {
 }
 
 const ICONS = {
+  camera: "M7 3h10a4 4 0 0 1 4 4v10a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V7a4 4 0 0 1 4-4zM12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8M17 7h.01",
   users: "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8",
   plus: "M12 5v14M5 12h14",
   trash: "M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14",
@@ -208,6 +209,7 @@ const sidebarPref = {
 // accounts"), kept between pages so the sidebar does not flicker; more are
 // shown on request.
 const accountNav = { list: null, shown: 8 };
+const instagramNav = { list: null };
 
 // phoneStatus is a phone whose home button shows the account's state by
 // its color (green connected, amber pairing or connecting, red failed).
@@ -260,6 +262,29 @@ function addAccount() {
   });
 }
 
+// instagramTree lists the Instagram accounts; it stays empty on a server
+// that does not offer them.
+function instagramTree(here) {
+  const box = h("div", { class: "ig-nav" });
+  const draw = () => {
+    if (!instagramNav.list) return;
+    box.replaceChildren(
+      h("div", { class: "nav-label with-action" }, "Instagram accounts",
+        button("", { class: "ghost icon", icon: "plus", title: "Add Instagram account", onclick: addInstagram })),
+      h("div", { class: "tree" }, instagramNav.list.map((a) => {
+        const href = "#/instagram/" + enc(a.id);
+        return h("a", { class: "nav-item sub acct" + (here === href ? " active" : ""), href, title: igStatus(a.status) },
+          phoneStatus(a.status), h("span", { class: "acct-text" }, h("span", { class: "label" }, a.username), h("span", { class: "acct-num" }, igStatus(a.status))));
+      })));
+  };
+  const refresh = () => api("GET", "/v1/instagram/accounts").then((list) => { instagramNav.list = list; draw(); })
+    .catch((e) => { if (e.status === 404) { instagramNav.list = null; box.replaceChildren(); } });
+  draw();
+  refresh();
+  every(10000, refresh);
+  return box;
+}
+
 function shell(crumbs, page) {
   document.body.classList.toggle("nav-open", !sidebarPref.closed);
   const admin = session.role === "admin";
@@ -271,7 +296,7 @@ function shell(crumbs, page) {
       admin
         ? [h("div", { class: "nav-label" }, "Admin"), nav("#/tenants", "users", "Tenants")]
         : [h("div", { class: "nav-label with-action" }, "WhatsApp accounts",
-          button("", { class: "ghost icon", icon: "plus", title: "Add WhatsApp account", onclick: addAccount })), accountsTree(here)],
+          button("", { class: "ghost icon", icon: "plus", title: "Add WhatsApp account", onclick: addAccount })), accountsTree(here), instagramTree(here)],
       h("div", { class: "spacer" }),
       h("div", { class: "who" },
         button("Sign out", { class: "ghost", icon: "out", onclick: () => { session.clear(); location.hash = "#/login"; } }))),
@@ -307,8 +332,10 @@ function table(columns, rows, onRow, empty) {
 const STATUS = {
   connected: ["ok", "Connected"], qr: ["warn", "Waiting for QR"], qr_timeout: ["warn", "QR expired"], connecting: ["warn", "Connecting"], starting: ["warn", "Starting"],
   logged_out: ["bad", "Logged out"], replaced: ["bad", "Replaced"], outdated: ["bad", "Outdated"], banned: ["bad", "Banned"],
+  signed_out: ["bad", "Signed out"], confirm: ["bad", "Confirm on Instagram"],
   failed: ["bad", "Failed"], stopped: ["", "Stopped"], unassigned: ["", "Unassigned"],
 };
+const igStatus = (s) => STATUS[s]?.[1] || s;
 function statusBadge(s) {
   const [cls, label] = STATUS[s] || ["", s];
   return h("span", { class: "badge " + cls }, h("span", { class: "dot" }), label);
@@ -409,14 +436,294 @@ async function tenantPage(id) {
 // instancesPage opens the first account; accounts are managed from the
 // sidebar. Without any, it offers to add one.
 async function instancesPage() {
-  const list = await api("GET", "/v1/instances");
-  if (list.length) {
-    location.replace("#/instances/" + enc(list[0].id));
+  const [list, instagram] = await Promise.all([api("GET", "/v1/instances"), api("GET", "/v1/instagram/accounts").catch(() => null)]);
+  const first = list.length ? "#/instances/" + enc(list[0].id) : instagram?.length ? "#/instagram/" + enc(instagram[0].id) : "";
+  if (first) {
+    location.replace(first);
     return document.createDocumentFragment();
   }
   return shell([{ label: "WhatsApp accounts" }], h("div", { class: "page desk" },
     h("div", { class: "wa-blank" }, h("div", { class: "start" }, h("span", { class: "wa-logo" }, icon("chat")),
-      button("Add WhatsApp account", { class: "primary", icon: "plus", onclick: addAccount })))));
+      button("Add WhatsApp account", { class: "primary", icon: "plus", onclick: addAccount }),
+      instagram ? button("Add Instagram account", { icon: "camera", onclick: addInstagram }) : null))));
+}
+
+// --- instagram -------------------------------------------------------------------------
+
+// addInstagram shows Instagram's own sign-in page: a picture of a browser
+// window on the server, which gets the clicks and keys made here.
+async function addInstagram() {
+  const win = await guard(() => api("POST", "/v1/instagram/signins"));
+  if (!win) return;
+  const base = "/v1/instagram/signins/" + enc(win.id);
+  const abort = new AbortController();
+  const picture = h("img", { alt: "Instagram sign-in page", draggable: "false", hidden: true });
+  // The keyboard types into this field, which passes everything on and
+  // stays empty.
+  const keys = h("input", { class: "ig-keys", type: "text", autocomplete: "off", autocapitalize: "off", spellcheck: "false", "aria-label": "Instagram sign-in page" });
+  const screen = h("div", { class: "ig-screen" }, h("span", { class: "muted ig-wait" }, "Opening Instagram"), picture, keys);
+
+  let queue = [];
+  let sending = false;
+  const flush = async () => {
+    if (sending || !queue.length) return;
+    sending = true;
+    const events = queue.splice(0, 200);
+    try { await api("POST", base + "/input", { events }); } catch (e) { if (!abort.signal.aborted) toast(e.message, true); }
+    sending = false;
+  };
+  const push = (event) => { queue.push(event); };
+  const at = (e) => {
+    const r = picture.getBoundingClientRect();
+    return { x: Math.round((e.clientX - r.left) * win.width / r.width), y: Math.round((e.clientY - r.top) * win.height / r.height) };
+  };
+  screen.addEventListener("pointerdown", (e) => { e.preventDefault(); keys.focus({ preventScroll: true }); push({ type: "move", ...at(e) }); push({ type: "down", ...at(e) }); });
+  screen.addEventListener("pointerup", (e) => push({ type: "up", ...at(e) }));
+  screen.addEventListener("wheel", (e) => {
+    e.preventDefault();
+    const last = queue[queue.length - 1];
+    if (last?.type === "wheel") last.dy += e.deltaY;
+    else push({ type: "wheel", ...at(e), dy: e.deltaY });
+  }, { passive: false });
+  const typed = () => { if (keys.value) push({ type: "text", text: keys.value }); keys.value = ""; };
+  keys.addEventListener("input", (e) => { if (!e.isComposing) typed(); });
+  keys.addEventListener("compositionend", typed);
+  keys.addEventListener("keydown", (e) => {
+    if (e.isComposing || !["Backspace", "Delete", "Tab", "Enter", "Home", "End", "ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(e.key)) return;
+    e.preventDefault();
+    push({ type: "key", key: e.key });
+  });
+
+  const overlay = h("div", { class: "overlay" }, h("div", { class: "dialog ig-dialog", role: "dialog", "aria-modal": "true", "aria-label": "Add Instagram account" },
+    h("h3", {}, "Add Instagram account"), screen,
+    h("div", { class: "footer" }, button("Cancel", { onclick: () => close(true) }))));
+  const timer = setInterval(flush, 60);
+  const close = (cancel) => {
+    if (abort.signal.aborted) return;
+    abort.abort();
+    clearInterval(timer);
+    removed.disconnect();
+    overlay.remove();
+    if (cancel) api("DELETE", base).catch(() => { /* it ended already */ });
+  };
+  document.body.append(overlay);
+  // Leaving the page removes the dialog: close the window on the server too.
+  const removed = new MutationObserver(() => { if (!overlay.isConnected) close(true); });
+  removed.observe(document.body, { childList: true });
+  keys.focus();
+
+  const show = (line) => {
+    const event = JSON.parse(line);
+    if (event.jpeg_base64) {
+      picture.src = "data:image/jpeg;base64," + event.jpeg_base64;
+      picture.hidden = false;
+    }
+    if (!event.result) return;
+    close();
+    if (event.result.error) return toast(event.result.error, true);
+    toast("Instagram account added");
+    const href = "#/instagram/" + enc(event.result.account);
+    if (location.hash === href) render();
+    else location.hash = href;
+  };
+  try {
+    while (!abort.signal.aborted) {
+      const res = await fetch(base, { headers: { Authorization: "Bearer " + session.key }, signal: abort.signal });
+      if (!res.ok) throw new Error("The sign-in window was closed.");
+      const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
+      let rest = "";
+      for (;;) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        const lines = (rest + value).split("\n");
+        rest = lines.pop();
+        lines.forEach(show);
+      }
+    }
+  } catch (e) {
+    if (!abort.signal.aborted) { close(true); toast(e.message, true); }
+  }
+}
+
+// igAvatar is the picture of a person in a group.
+function igAvatar(base, m) {
+  const el = h("span", { class: "avatar sm" }, (m.sender || "?")[0].toUpperCase());
+  if (!m.sender_id) return el;
+  return whenVisible(el, () => blobURL(`${base}/users/${enc(m.sender_id)}/picture`, true).then((u) => { if (u) el.replaceChildren(h("img", { src: u, alt: "" })); }));
+}
+
+// igBubble is one message: files, a shared post, text and reactions.
+function igBubble(base, chat, m, first) {
+  if (m.system) return h("div", { class: "wa-system" }, m.text || m.snippet);
+  const path = `${base}/chats/${enc(chat.id)}/messages/${enc(m.id)}`;
+  const files = m.view_once
+    ? [h("div", { class: "wa-once" }, icon("once"), "View once " + (m.media?.[0]?.kind === "video" ? "video" : "photo"))]
+    : (m.media || []).map((f, i) => {
+      const url = `${path}/media/${i}`;
+      if (f.kind === "image" || f.kind === "sticker") return mediaImage(url, f.kind);
+      const player = mediaPlayer(url, f);
+      if (f.kind !== "video" || !f.preview) return player;
+      return h("div", { class: "ig-video" }, mediaImage(url + "?preview=true", "image"), player);
+    });
+  const share = m.share ? h("div", { class: "ig-share" },
+    m.share.picture ? mediaImage(path + "/share/picture", "image") : null,
+    m.share.title ? h("div", { class: "ig-share-title" }, m.share.title) : null,
+    m.share.subtitle ? h("div", { class: "muted small" }, m.share.subtitle) : null,
+    m.share.caption ? h("div", { class: "text" }, m.share.caption) : null,
+    /^https?:/i.test(m.share.url || "") ? h("a", { href: m.share.url, target: "_blank", rel: "noopener noreferrer" }, "Open on Instagram") : null) : null;
+  const known = files.length || share;
+  const text = m.text || (known ? "" : m.snippet || "Unsupported message");
+  const el = h("div", { class: "wa-bubble" + (m.from_me ? " me" : "") + (m.media?.[0]?.kind === "sticker" ? " bare" : "") },
+    chat.group && !m.from_me && first && m.sender ? h("div", { class: "wa-author" }, m.sender) : null,
+    m.forwarded ? h("div", { class: "wa-fwd" }, icon("share"), "Forwarded") : null,
+    m.reply_to ? h("div", { class: "wa-quote" }, h("div", { class: "wa-author" }, m.reply_to.from_me ? "You" : chat.group ? "Reply" : chat.title), m.reply_to.text || "Message") : null,
+    files, share,
+    text ? h("span", { class: "text" + (m.text ? "" : " deleted") }, m.text ? richText(m.text) : text) : null,
+    h("span", { class: "wa-time num" }, clock(m.timestamp)),
+    m.reactions ? h("div", { class: "ig-reactions" }, m.reactions.map((r) => r.emoji).join(" ")) : null);
+  if (!chat.group || m.from_me) return el;
+  return h("div", { class: "wa-row" }, first ? igAvatar(base, m) : h("span", { class: "avatar-gap" }), el);
+}
+
+// igProfile is the pane with the other person's profile.
+function igProfile(base, chat, close) {
+  const top = h("div", {}, h("div", { class: "empty" }, "Loading"));
+  const card = h("div", { class: "info-card" }, avatar(chat.title || "?", chat.id, base, "xxl"), h("div", { class: "info-title" }, chat.title));
+  api("GET", `${base}/users/${enc(chat.user_id)}`).then((p) => {
+    card.append(h("a", { class: "muted", href: "https://www.instagram.com/" + enc(p.username) + "/", target: "_blank", rel: "noopener noreferrer" }, "@" + p.username));
+    const tags = [p.verified && "Verified", p.business && "Business account", p.private && "Private account"].filter(Boolean);
+    card.append(...tags.map((t) => h("span", { class: "tag" }, t)));
+    const count = (n) => n.toLocaleString("en-GB");
+    top.replaceChildren(...[
+      p.biography ? infoSection("Bio", h("div", { class: "info-row" }, p.biography)) : null,
+      p.links.length ? infoSection("Links", infoRows(p.links.map((l) => [l.title, safeLink(l.url)]))) : null,
+      infoSection("Details", infoRows([["Name", p.name], ["Followers", count(p.followers)], ["Following", count(p.following)], ["Posts", count(p.posts)]])),
+    ].filter(Boolean));
+  }).catch(() => top.replaceChildren(h("div", { class: "empty" }, "Info unavailable")));
+  return h("aside", { class: "pane" },
+    h("div", { class: "bar pane-head" }, h("span", {}, "Profile"), button("", { class: "ghost icon", icon: "close", title: "Close", onclick: close })),
+    h("div", { class: "info-body" }, card, top));
+}
+
+// instagramPage: the account's chats and the open conversation.
+async function instagramPage(id) {
+  const base = "/v1/instagram/accounts/" + enc(id);
+  const find = async () => (await api("GET", "/v1/instagram/accounts")).find((a) => a.id === id);
+  const account = await find();
+  if (!account) {
+    location.replace("#/instances");
+    return document.createDocumentFragment();
+  }
+  let active = null;
+  let drawn = "";
+  let shown = "";
+  let requests = false; // showing the message requests
+  let older = null; // the button that loads older messages
+  const badge = h("span", {}, statusBadge(account.status));
+  const list = h("div", { class: "wa-list" });
+  const main = h("div", { class: "wa-main" }, h("div", { class: "wa-blank" }, h("span", { class: "wa-logo" }, icon("camera"))));
+  const msgs = h("div", { class: "wa-msgs" });
+  const input = h("textarea", { rows: 1, placeholder: "Type a message", "aria-label": "Message" });
+  const chips = h("div", { class: "chips" });
+  const again = h("div", { class: "ig-again", hidden: true }, button("Sign in again", { class: "primary", onclick: addInstagram }));
+  const label = (m) => m.text || m.share?.caption || m.share?.title || m.snippet || "Unsupported message";
+  const nameOf = (c) => c.title || "Instagram user";
+
+  const loadMessages = async () => {
+    if (!active) return;
+    const chat = active;
+    const rows = await api("GET", base + "/chats/" + enc(chat.id) + "/messages");
+    const state = chat.id + JSON.stringify(rows);
+    if (active !== chat || state === shown) return;
+    const stick = !shown.startsWith(chat.id) || msgs.scrollHeight - msgs.scrollTop - msgs.clientHeight < 80;
+    shown = state;
+    const fromEnd = msgs.scrollHeight - msgs.scrollTop;
+    let day = "";
+    let previous = "";
+    older = button("Load older messages", { class: "ghost", onclick: () => guard(async () => {
+      older.disabled = true;
+      try { await api("POST", base + "/chats/" + enc(chat.id) + "/older"); } finally { older.disabled = false; }
+      await loadChats();
+      await loadMessages();
+    }) });
+    older.hidden = !chat.has_older;
+    msgs.replaceChildren(h("div", { class: "ig-older" }, older), ...rows.flatMap((m) => {
+      const d = dayLabel(m.timestamp);
+      const first = previous !== m.sender_id || d !== day;
+      previous = m.sender_id;
+      const parts = [d === day ? null : h("div", { class: "wa-day" }, d), igBubble(base, chat, m, first)];
+      day = d;
+      return parts.filter(Boolean);
+    }));
+    msgs.scrollTop = stick ? msgs.scrollHeight : msgs.scrollHeight - fromEnd;
+  };
+  const open = (chat) => {
+    active = chat;
+    drawn = "";
+    const pane = h("div", { class: "pane-wrap ig-pane" });
+    const info = () => pane.replaceChildren(...(pane.firstChild || !chat.user_id ? [] : [igProfile(base, chat, () => pane.replaceChildren())]));
+    main.replaceChildren(h("div", { class: "wa-split ig-split" }, h("div", { class: "wa-conv" },
+      h("div", { class: "bar conv-head" }, h("button", { class: "conv-who", type: "button", onclick: info }, avatar(nameOf(chat), chat.id, base), h("span", { class: "wa-name" }, nameOf(chat)))), msgs,
+      h("div", { class: "bar composer" }, input, button("", { class: "icon", icon: "send", title: "Send", onclick: send }))), pane));
+    msgs.replaceChildren(h("div", { class: "wa-blank" }, h("span", { class: "muted" }, "Loading")));
+    input.value = "";
+    input.focus();
+    guard(async () => { await loadMessages(); await loadChats(); });
+    guard(loadChats);
+  };
+  const loadChats = async () => {
+    const chats = await api("GET", base + "/chats");
+    if (active) {
+      Object.assign(active, chats.find((c) => c.id === active.id));
+      if (older) older.hidden = !active.has_older;
+    }
+    const state = JSON.stringify([chats, active?.id, requests]);
+    if (state === drawn) return;
+    drawn = state;
+    if (active) input.placeholder = active.request ? "Reply to accept the request" : "Type a message";
+    const waiting = chats.filter((c) => c.request).length;
+    chips.replaceChildren(...[[false, "Chats"], [true, waiting ? `Requests (${waiting})` : "Requests"]].map(([on, text]) =>
+      h("button", { type: "button", class: "chip" + (requests === on ? " active" : ""), onclick: () => { requests = on; guard(loadChats); } }, text)));
+    list.replaceChildren(...chats.filter((c) => c.request === requests).map((c) => h("button", { class: "wa-chat" + (active?.id === c.id ? " active" : ""), type: "button", onclick: () => open(c) },
+      avatar(nameOf(c), c.id, base),
+      h("div", { class: "wa-chat-main" },
+        h("div", { class: "line" }, h("span", { class: "wa-name" }, nameOf(c)), h("span", { class: "wa-when num" }, c.last_message ? shortTime(c.last_message.timestamp) : "")),
+        h("div", { class: "line" }, h("span", { class: "wa-preview" }, c.last_message ? (c.last_message.from_me ? "You: " : "") + label(c.last_message) : ""))))));
+  };
+  let sending = false;
+  const send = () => guard(async () => {
+    const text = input.value.trim();
+    if (!text || !active || sending) return;
+    sending = true;
+    try {
+      await api("POST", base + "/chats/" + enc(active.id) + "/messages", { text });
+      input.value = "";
+      requests = false; // an answered request moves to the chats
+    } finally { sending = false; }
+    await loadMessages();
+    await loadChats();
+  });
+  input.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); } });
+  const setStatus = (s) => {
+    badge.replaceChildren(statusBadge(s));
+    again.hidden = s !== "signed_out" && s !== "confirm";
+  };
+  setStatus(account.status);
+  await loadChats();
+  every(3000, () => Promise.all([find().then((a) => a && setStatus(a.status)), loadChats(), loadMessages()]).catch(() => { /* next tick */ }));
+
+  const remove = () => confirmDialog("Remove " + account.username, "wax disconnects from this Instagram account. The account itself is not changed.", "Remove", async () => {
+    await api("DELETE", base);
+    location.hash = "#/instances";
+  });
+  const side = h("div", { class: "wa-side" }, h("div", { class: "side" },
+    h("div", { class: "bar side-head" }, h("h2", {}, account.username), button("", { class: "ghost icon", icon: "trash", title: "Remove account", onclick: remove })),
+    h("div", { class: "ig-state" }, badge, again), h("div", { class: "side-tools ig-tools" }, chips), list));
+  const win = h("div", { class: "window" },
+    h("div", { class: "titlebar" }, h("span", { class: "lights" }, h("i"), h("i"), h("i")),
+      h("span", { class: "title-text" }, "Instagram", h("span", { class: "muted" }, " · " + account.username)), h("span", { class: "lights" })),
+    h("div", { class: "wa" }, side, resizer(side, "wax.pane.chats", 1, 280, 560), main));
+  return shell([{ label: "Instagram accounts" }, { label: account.username }], h("div", { class: "page desk" }, win));
 }
 
 // --- instance: a WhatsApp Desktop-like screen ------------------------------------
@@ -1652,6 +1959,7 @@ const routes = [
   [/^#\/tenants\/([^/]+)$/, (m) => tenantPage(decodeURIComponent(m[1])), "admin"],
   [/^#\/instances$/, () => instancesPage(), "tenant"],
   [/^#\/instances\/([^/]+)$/, (m) => instancePage(decodeURIComponent(m[1])), "tenant"],
+  [/^#\/instagram\/([^/]+)$/, (m) => instagramPage(decodeURIComponent(m[1])), "tenant"],
 ];
 
 

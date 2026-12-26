@@ -331,3 +331,9 @@ events, `sender_alt` and `chat_alt` carry the phone number JID whenever wax
 knows the mapping (from the message itself, history sync or app state),
 and mentioned and quoted people carry `phone` and `name` as in message
 listings. Without a known mapping the number is not available.
+
+### Instagram
+
+Instagram accounts deliver `instagram.message`, `instagram.change` and
+`instagram.status` the same way; see
+[Instagram direct messages](../instagram/README.md#webhooks).

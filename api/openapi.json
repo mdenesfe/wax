@@ -30,6 +30,9 @@
     },
     {
       "name": "calls"
+    },
+    {
+      "name": "instagram"
     }
   ],
   "paths": {
@@ -3514,6 +3517,1633 @@
           }
         }
       }
+    },
+    "/v1/instagram/accounts": {
+      "get": {
+        "summary": "List Instagram accounts",
+        "security": [
+          {
+            "tenantKey": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The tenant's accounts.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/InstagramAccount"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown to this tenant, or Instagram is not enabled on this server.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Wrong key type, or quota reached.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Tenant rate limit; see Retry-After.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "instagram"
+        ]
+      }
+    },
+    "/v1/instagram/accounts/{account}": {
+      "delete": {
+        "summary": "Remove an account",
+        "security": [
+          {
+            "tenantKey": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Disconnected, and its session deleted here."
+          },
+          "404": {
+            "description": "Unknown to this tenant, or Instagram is not enabled on this server.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Wrong key type, or quota reached.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Tenant rate limit; see Retry-After.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "account",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Instagram's account id."
+          }
+        ],
+        "tags": [
+          "instagram"
+        ]
+      },
+      "patch": {
+        "summary": "Change an account's webhook",
+        "description": "Absent fields keep their value. Messages from the change on are delivered; earlier ones are in the listings.",
+        "security": [
+          {
+            "tenantKey": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The account.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InstagramAccount"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown to this tenant, or Instagram is not enabled on this server.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Wrong key type, or quota reached.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Tenant rate limit; see Retry-After.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InstagramHook"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "account",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Instagram's account id."
+          }
+        ],
+        "tags": [
+          "instagram"
+        ]
+      }
+    },
+    "/v1/instagram/accounts/{account}/chats": {
+      "get": {
+        "summary": "List chats",
+        "security": [
+          {
+            "tenantKey": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Known chats, the most recent first.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/InstagramChat"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown to this tenant, or Instagram is not enabled on this server.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Wrong key type, or quota reached.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Tenant rate limit; see Retry-After.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "account",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Instagram's account id."
+          }
+        ],
+        "tags": [
+          "instagram"
+        ]
+      }
+    },
+    "/v1/instagram/accounts/{account}/chats/{chat}/messages": {
+      "get": {
+        "summary": "List messages",
+        "security": [
+          {
+            "tenantKey": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Known messages, the oldest first.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/InstagramMessage"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown to this tenant, or Instagram is not enabled on this server.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Wrong key type, or quota reached.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Tenant rate limit; see Retry-After.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "account",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Instagram's account id."
+          },
+          {
+            "name": "chat",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Chat id."
+          }
+        ],
+        "tags": [
+          "instagram"
+        ]
+      },
+      "post": {
+        "summary": "Answer in a chat",
+        "security": [
+          {
+            "tenantKey": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Sent.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InstagramMessage"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown to this tenant, or Instagram is not enabled on this server.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Instagram refused the message.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The account is not connected.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Wrong key type, or quota reached.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Tenant rate limit; see Retry-After.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InstagramSend"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "account",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Instagram's account id."
+          },
+          {
+            "name": "chat",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Chat id."
+          }
+        ],
+        "tags": [
+          "instagram"
+        ]
+      }
+    },
+    "/v1/instagram/signins": {
+      "post": {
+        "summary": "Open a sign-in window",
+        "security": [
+          {
+            "tenantKey": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "A browser window on Instagram's sign-in page. It closes after 10 minutes, or when the tenant opens another one.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InstagramSignIn"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown to this tenant, or Instagram is not enabled on this server.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "The sign-in browser cannot be reached.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Too many windows are open.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Wrong key type, or quota reached.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Tenant rate limit; see Retry-After.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "instagram"
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InstagramHook"
+              }
+            }
+          },
+          "description": "Optional: the webhook of the account the sign-in adds. An account signed in again keeps its webhook when none is given."
+        }
+      }
+    },
+    "/v1/instagram/signins/{signin}": {
+      "get": {
+        "summary": "Watch a sign-in window",
+        "security": [
+          {
+            "tenantKey": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "JSON lines: a picture each time the window changes, and the result when the sign-in ends. Ask again if it ends without a result.",
+            "content": {
+              "application/x-ndjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/InstagramSignInEvent"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown to this tenant, or Instagram is not enabled on this server.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Wrong key type, or quota reached.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Tenant rate limit; see Retry-After.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "signin",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Sign-in id."
+          }
+        ],
+        "tags": [
+          "instagram"
+        ]
+      },
+      "delete": {
+        "summary": "Close a sign-in window",
+        "security": [
+          {
+            "tenantKey": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Closed."
+          },
+          "404": {
+            "description": "Unknown to this tenant, or Instagram is not enabled on this server.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Wrong key type, or quota reached.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Tenant rate limit; see Retry-After.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "signin",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Sign-in id."
+          }
+        ],
+        "tags": [
+          "instagram"
+        ]
+      }
+    },
+    "/v1/instagram/signins/{signin}/input": {
+      "post": {
+        "summary": "Click and type in a sign-in window",
+        "security": [
+          {
+            "tenantKey": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Passed to the window."
+          },
+          "404": {
+            "description": "Unknown to this tenant, or Instagram is not enabled on this server.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "The window is gone.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Wrong key type, or quota reached.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Tenant rate limit; see Retry-After.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InstagramInputs"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "signin",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Sign-in id."
+          }
+        ],
+        "tags": [
+          "instagram"
+        ]
+      }
+    },
+    "/v1/instagram/accounts/{account}/chats/{chat}/older": {
+      "post": {
+        "summary": "Load older messages",
+        "security": [
+          {
+            "tenantKey": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Added to the chat, if there were any."
+          },
+          "404": {
+            "description": "Unknown to this tenant, or Instagram is not enabled on this server.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Wrong key type, or quota reached.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Tenant rate limit; see Retry-After.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Instagram did not answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The account is not connected.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "account",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Instagram's account id."
+          },
+          {
+            "name": "chat",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Chat id."
+          }
+        ],
+        "tags": [
+          "instagram"
+        ]
+      }
+    },
+    "/v1/instagram/accounts/{account}/chats/{chat}/picture": {
+      "get": {
+        "summary": "Picture of a chat",
+        "security": [
+          {
+            "tenantKey": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The group's or the other person's picture.",
+            "content": {
+              "image/*": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown to this tenant, or Instagram is not enabled on this server.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Wrong key type, or quota reached.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Tenant rate limit; see Retry-After.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Instagram did not answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "account",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Instagram's account id."
+          },
+          {
+            "name": "chat",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Chat id."
+          }
+        ],
+        "tags": [
+          "instagram"
+        ]
+      }
+    },
+    "/v1/instagram/accounts/{account}/chats/{chat}/messages/{mid}/media/{n}": {
+      "get": {
+        "summary": "File of a message",
+        "security": [
+          {
+            "tenantKey": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The photo, video, voice message or sticker.",
+            "content": {
+              "image/*": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "video/*": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "audio/*": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown to this tenant, or Instagram is not enabled on this server.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Wrong key type, or quota reached.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Tenant rate limit; see Retry-After.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Instagram did not answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "account",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Instagram's account id."
+          },
+          {
+            "name": "chat",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Chat id."
+          },
+          {
+            "name": "mid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Message id."
+          },
+          {
+            "name": "n",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "Position in the message's media, from 0."
+          },
+          {
+            "name": "preview",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            },
+            "description": "true: the picture of a video."
+          }
+        ],
+        "tags": [
+          "instagram"
+        ]
+      }
+    },
+    "/v1/instagram/accounts/{account}/chats/{chat}/messages/{mid}/share/picture": {
+      "get": {
+        "summary": "Picture of a shared post",
+        "security": [
+          {
+            "tenantKey": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The picture.",
+            "content": {
+              "image/*": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown to this tenant, or Instagram is not enabled on this server.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Wrong key type, or quota reached.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Tenant rate limit; see Retry-After.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Instagram did not answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "account",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Instagram's account id."
+          },
+          {
+            "name": "chat",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Chat id."
+          },
+          {
+            "name": "mid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Message id."
+          }
+        ],
+        "tags": [
+          "instagram"
+        ]
+      }
+    },
+    "/v1/instagram/accounts/{account}/users/{user}": {
+      "get": {
+        "summary": "Profile of a person",
+        "security": [
+          {
+            "tenantKey": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "As on the profile page, at most an hour old.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InstagramProfile"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown to this tenant, or Instagram is not enabled on this server.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Wrong key type, or quota reached.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Tenant rate limit; see Retry-After.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Instagram did not answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The account is not connected.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "account",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Instagram's account id."
+          },
+          {
+            "name": "user",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Instagram's id of a person in one of the chats."
+          }
+        ],
+        "tags": [
+          "instagram"
+        ]
+      }
+    },
+    "/v1/instagram/accounts/{account}/users/{user}/picture": {
+      "get": {
+        "summary": "Profile picture",
+        "security": [
+          {
+            "tenantKey": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The picture.",
+            "content": {
+              "image/*": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown to this tenant, or Instagram is not enabled on this server.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Wrong key type, or quota reached.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Tenant rate limit; see Retry-After.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Instagram did not answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "account",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Instagram's account id."
+          },
+          {
+            "name": "user",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Instagram's id of a person in one of the chats."
+          }
+        ],
+        "tags": [
+          "instagram"
+        ]
+      }
     }
   },
   "webhooks": {
@@ -5185,6 +6815,198 @@
           }
         }
       }
+    },
+    "instagram.message": {
+      "post": {
+        "summary": "Instagram: a message was received, or sent by the account (from wax or elsewhere)",
+        "parameters": [
+          {
+            "name": "X-Wax-Signature",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            },
+            "description": "sha256=<hex HMAC-SHA256(webhook_secret, body)>; absent without a secret."
+          },
+          {
+            "name": "X-Wax-Event",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Wax-Delivery",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Unique per event; retries reuse it."
+          },
+          {
+            "name": "X-Wax-Instance",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            },
+            "description": "The account's name."
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/InstagramEnvelope"
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "data": {
+                        "$ref": "#/components/schemas/InstagramMessageEvent"
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "Accepted. Anything else is retried with backoff for about a day, in order."
+          }
+        }
+      }
+    },
+    "instagram.change": {
+      "post": {
+        "summary": "Instagram: a message was edited, deleted or reacted to, or a chat moved between the inbox and the requests",
+        "parameters": [
+          {
+            "name": "X-Wax-Signature",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            },
+            "description": "sha256=<hex HMAC-SHA256(webhook_secret, body)>; absent without a secret."
+          },
+          {
+            "name": "X-Wax-Event",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Wax-Delivery",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Unique per event; retries reuse it."
+          },
+          {
+            "name": "X-Wax-Instance",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            },
+            "description": "The account's name."
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/InstagramEnvelope"
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "data": {
+                        "$ref": "#/components/schemas/InstagramChangeEvent"
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "Accepted. Anything else is retried with backoff for about a day, in order."
+          }
+        }
+      }
+    },
+    "instagram.status": {
+      "post": {
+        "summary": "Instagram: an account connected, was signed out, or needs a confirmation on instagram.com",
+        "parameters": [
+          {
+            "name": "X-Wax-Signature",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            },
+            "description": "sha256=<hex HMAC-SHA256(webhook_secret, body)>; absent without a secret."
+          },
+          {
+            "name": "X-Wax-Event",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Wax-Delivery",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Unique per event; retries reuse it."
+          },
+          {
+            "name": "X-Wax-Instance",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            },
+            "description": "The account's name."
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/InstagramEnvelope"
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "data": {
+                        "$ref": "#/components/schemas/InstagramStatusEvent"
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "2XX": {
+            "description": "Accepted. Anything else is retried with backoff for about a day, in order."
+          }
+        }
+      }
     }
   },
   "components": {
@@ -6736,6 +8558,567 @@
           "on_whatsapp"
         ],
         "additionalProperties": false
+      },
+      "InstagramAccount": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "username": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "connecting",
+              "connected",
+              "signed_out",
+              "confirm"
+            ],
+            "description": "signed_out: sign in again. confirm: Instagram asks the account's owner something."
+          },
+          "name": {
+            "type": "string",
+            "description": "The caller's label, sent as the instance of the account's webhooks."
+          },
+          "webhook_url": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "username",
+          "status"
+        ]
+      },
+      "InstagramMessage": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "from_me": {
+            "type": "boolean"
+          },
+          "sender": {
+            "type": "string",
+            "description": "Username."
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "text": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "description": "Instagram's content type."
+          },
+          "sender_id": {
+            "type": "string",
+            "description": "Profile id."
+          },
+          "snippet": {
+            "type": "string",
+            "description": "Instagram's one-line description, such as \"Sent a photo\"."
+          },
+          "system": {
+            "type": "boolean",
+            "description": "A line Instagram wrote."
+          },
+          "forwarded": {
+            "type": "boolean"
+          },
+          "view_once": {
+            "type": "boolean",
+            "description": "Opens in the app only; the media has no file here."
+          },
+          "media": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InstagramMedia"
+            }
+          },
+          "share": {
+            "$ref": "#/components/schemas/InstagramShare"
+          },
+          "reactions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InstagramReaction"
+            }
+          },
+          "reply_to": {
+            "$ref": "#/components/schemas/InstagramReply"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "from_me",
+          "timestamp"
+        ]
+      },
+      "InstagramChat": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "group": {
+            "type": "boolean"
+          },
+          "last_message": {
+            "$ref": "#/components/schemas/InstagramMessage"
+          },
+          "user_id": {
+            "type": "string",
+            "description": "Profile id of the other person in a direct chat."
+          },
+          "has_older": {
+            "type": "boolean",
+            "description": "Older messages can be loaded."
+          },
+          "request": {
+            "type": "boolean",
+            "description": "A message request. Answering accepts it, which the sender can see."
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "title",
+          "group",
+          "has_older",
+          "request"
+        ]
+      },
+      "InstagramSend": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1000
+          },
+          "client_id": {
+            "type": "string",
+            "maxLength": 128,
+            "description": "Makes the send idempotent: a repeated send with the same id answers the message sent the first time."
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "text"
+        ]
+      },
+      "InstagramSignIn": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "width": {
+            "type": "integer",
+            "description": "Of the window; input coordinates use the same unit."
+          },
+          "height": {
+            "type": "integer"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "width",
+          "height"
+        ]
+      },
+      "InstagramSignInEvent": {
+        "type": "object",
+        "properties": {
+          "jpeg_base64": {
+            "type": "string"
+          },
+          "result": {
+            "$ref": "#/components/schemas/InstagramSignInResult"
+          }
+        },
+        "additionalProperties": false,
+        "required": []
+      },
+      "InstagramSignInResult": {
+        "type": "object",
+        "properties": {
+          "account": {
+            "type": "string",
+            "description": "The account that was added."
+          },
+          "error": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": []
+      },
+      "InstagramInputs": {
+        "type": "object",
+        "properties": {
+          "events": {
+            "type": "array",
+            "maxItems": 200,
+            "items": {
+              "$ref": "#/components/schemas/InstagramInput"
+            }
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "events"
+        ]
+      },
+      "InstagramInput": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "move",
+              "down",
+              "up",
+              "wheel",
+              "text",
+              "key"
+            ]
+          },
+          "x": {
+            "type": "number"
+          },
+          "y": {
+            "type": "number"
+          },
+          "dy": {
+            "type": "number",
+            "description": "Of a wheel event."
+          },
+          "text": {
+            "type": "string"
+          },
+          "key": {
+            "type": "string",
+            "description": "Such as Enter, Tab or Backspace."
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "type"
+        ]
+      },
+      "InstagramMedia": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "image",
+              "video",
+              "voice",
+              "sticker"
+            ]
+          },
+          "preview": {
+            "type": "boolean",
+            "description": "There is a picture to show before playing."
+          },
+          "width": {
+            "type": "integer"
+          },
+          "height": {
+            "type": "integer"
+          },
+          "seconds": {
+            "type": "integer"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "kind",
+          "preview"
+        ]
+      },
+      "InstagramShare": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "description": "Usually the author."
+          },
+          "subtitle": {
+            "type": "string"
+          },
+          "caption": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          },
+          "picture": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "picture"
+        ]
+      },
+      "InstagramReaction": {
+        "type": "object",
+        "properties": {
+          "emoji": {
+            "type": "string"
+          },
+          "from_me": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "emoji",
+          "from_me"
+        ]
+      },
+      "InstagramReply": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "from_me": {
+            "type": "boolean"
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "from_me"
+        ]
+      },
+      "InstagramProfileLink": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "title",
+          "url"
+        ]
+      },
+      "InstagramProfile": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "username": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "biography": {
+            "type": "string"
+          },
+          "links": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InstagramProfileLink"
+            }
+          },
+          "followers": {
+            "type": "integer"
+          },
+          "following": {
+            "type": "integer"
+          },
+          "posts": {
+            "type": "integer"
+          },
+          "private": {
+            "type": "boolean"
+          },
+          "verified": {
+            "type": "boolean"
+          },
+          "business": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "username",
+          "name",
+          "biography",
+          "links",
+          "followers",
+          "following",
+          "posts",
+          "private",
+          "verified",
+          "business"
+        ]
+      },
+      "InstagramHook": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 64,
+            "description": "Your label for the account, sent as the envelope's instance."
+          },
+          "webhook_url": {
+            "type": "string",
+            "description": "Absolute http(s) URL without credentials; empty turns the webhook off."
+          },
+          "webhook_secret": {
+            "type": "string",
+            "description": "Signs deliveries (X-Wax-Signature)."
+          }
+        },
+        "additionalProperties": false
+      },
+      "InstagramEnvelope": {
+        "type": "object",
+        "properties": {
+          "event": {
+            "type": "string",
+            "enum": [
+              "instagram.message",
+              "instagram.change",
+              "instagram.status"
+            ]
+          },
+          "instance": {
+            "type": "string",
+            "description": "The account's name."
+          },
+          "account": {
+            "type": "string",
+            "description": "Instagram's account id."
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "data": {}
+        },
+        "required": [
+          "event",
+          "instance",
+          "account",
+          "timestamp",
+          "data"
+        ]
+      },
+      "InstagramMessageEvent": {
+        "type": "object",
+        "properties": {
+          "chat": {
+            "$ref": "#/components/schemas/InstagramChat"
+          },
+          "message": {
+            "$ref": "#/components/schemas/InstagramMessage"
+          },
+          "sender_name": {
+            "type": "string",
+            "description": "The sender's full name, when Instagram gave it."
+          },
+          "api": {
+            "type": "boolean",
+            "description": "The account sent the message through the API (known while the server runs)."
+          },
+          "client_id": {
+            "type": "string",
+            "description": "The client_id of that send."
+          }
+        },
+        "required": [
+          "chat",
+          "message"
+        ]
+      },
+      "InstagramChangeEvent": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "edited",
+              "deleted",
+              "reacted",
+              "unreacted",
+              "moved"
+            ]
+          },
+          "chat_id": {
+            "type": "string"
+          },
+          "message_id": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string",
+            "description": "Of an edit."
+          },
+          "reaction": {
+            "$ref": "#/components/schemas/InstagramReaction",
+            "description": "Without the emoji when removed."
+          },
+          "request": {
+            "type": "boolean",
+            "description": "Of a move: the chat is a message request now."
+          }
+        },
+        "required": [
+          "kind",
+          "chat_id"
+        ]
+      },
+      "InstagramStatusEvent": {
+        "type": "object",
+        "properties": {
+          "username": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "connecting",
+              "connected",
+              "signed_out",
+              "confirm"
+            ],
+            "description": "signed_out: sign in again. confirm: Instagram asks the account's owner something."
+          }
+        },
+        "required": [
+          "username",
+          "status"
+        ]
       }
     },
     "securitySchemes": {

@@ -114,7 +114,8 @@ func (s *Store) DeleteTenant(ctx context.Context, id string) error {
 			return fmt.Errorf("store: delete tenant: %w", err)
 		}
 		var n int
-		if err := tx.db.QueryRow(ctx, `SELECT count(*) FROM wax_instances WHERE tenant_id = $1`, id).Scan(&n); err != nil {
+		if err := tx.db.QueryRow(ctx, `SELECT (SELECT count(*) FROM wax_instances WHERE tenant_id = $1) +
+			(SELECT count(*) FROM wax_instagram_accounts WHERE tenant_id = $1)`, id).Scan(&n); err != nil {
 			return fmt.Errorf("store: delete tenant: %w", err)
 		}
 		if n > 0 {
