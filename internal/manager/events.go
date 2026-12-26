@@ -449,6 +449,7 @@ func toWebhook(instance string, e client.Event) (string, any, bool) {
 	case client.Message:
 		out := DescribeMessage(instance, e.Info.Chat, e.Info.ID, e.Message)
 		out.ID, out.Chat, out.Sender, out.SenderAlt = e.Info.ID, jidStr(e.Info.Chat), jidStr(e.Info.Sender), jidStr(e.Info.SenderAlt)
+		out.ChatAlt = jidStr(e.Info.ChatAlt)
 		out.FromMe, out.IsGroup, out.PushName, out.Timestamp = e.Info.IsFromMe, e.Info.IsGroup, e.Info.PushName, e.Info.Timestamp
 		out.ViewOnce = out.ViewOnce || e.ViewOnce
 		out.Raw, out.Source = rawJSON(e.Message), "live"

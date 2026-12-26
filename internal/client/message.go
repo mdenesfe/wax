@@ -32,6 +32,7 @@ type MessageInfo struct {
 	Chat      wabin.JID // conversation (user or group, non-AD)
 	Sender    wabin.JID // sending device
 	SenderAlt wabin.JID // the sender's other identity (PN for a LID sender and vice versa), if known
+	ChatAlt   wabin.JID // a 1:1 chat's other identity, when our own phone sent the message and named it
 	IsFromMe  bool      // sent by another device of our own account
 	IsGroup   bool
 	Timestamp time.Time
@@ -90,6 +91,16 @@ func (s *session) parseMessageInfo(n *wabin.Node) (*MessageInfo, error) {
 		info.Sender = from
 		if r, ok := n.AttrJID("recipient"); ok {
 			info.Chat = r
+			// A message our phone sent to a LID chat carries the
+			// recipient's phone number (and the reverse); without it
+			// the chat stays a bare LID until the person writes back.
+			key := "peer_recipient_lid"
+			if r.Server == wabin.ServerLID {
+				key = "peer_recipient_pn"
+			}
+			if alt, ok := n.AttrJID(key); ok {
+				info.ChatAlt = alt.ToNonAD()
+			}
 		} else {
 			info.Chat = from.ToNonAD()
 		}
@@ -161,6 +172,13 @@ func (s *session) handleMessage(n *wabin.Node) {
 // sessionAddress learns PN<->LID mappings from a message and returns the
 // address its Signal session is keyed by (the LID when known).
 func (s *session) sessionAddress(info *MessageInfo) wabin.JID {
+	if !info.ChatAlt.IsEmpty() {
+		if info.Chat.Server == wabin.ServerLID {
+			s.c.learnLID(s.ctx, info.ChatAlt, info.Chat)
+		} else {
+			s.c.learnLID(s.ctx, info.Chat, info.ChatAlt)
+		}
+	}
 	if !info.SenderAlt.IsEmpty() {
 		if info.Sender.Server == wabin.ServerLID {
 			s.c.learnLID(s.ctx, info.SenderAlt, info.Sender)
