@@ -75,7 +75,9 @@ var ErrInput = errors.New("instagram: invalid input")
 // OpenSignIn opens a sign-in window in the browser whose DevTools port is at
 // address (host:port). The window lives until Close or the end of ctx.
 func OpenSignIn(ctx context.Context, address string) (*SignIn, error) {
-	return openSignIn(ctx, address, "https://www.instagram.com/accounts/login/")
+	// The front page has the same form. The login page's own address answers
+	// some servers with 429 while the front page still opens.
+	return openSignIn(ctx, address, "https://www.instagram.com/")
 }
 
 func openSignIn(ctx context.Context, address, pageURL string) (*SignIn, error) {
