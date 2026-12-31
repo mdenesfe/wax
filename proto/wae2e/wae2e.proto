@@ -144,7 +144,11 @@ message PeerDataOperationRequestMessage {
 		optional string collectionName = 1;
 		optional int64  timestamp      = 2;
 	}
+	message PlaceholderMessageResendRequest {
+		optional MessageKey messageKey = 1;
+	}
 	optional PeerDataOperationRequestType        peerDataOperationRequestType        = 1;
+	repeated PlaceholderMessageResendRequest     placeholderMessageResendRequest     = 5;
 	optional SyncDCollectionFatalRecoveryRequest syncdCollectionFatalRecoveryRequest = 7;
 }
 
@@ -154,6 +158,10 @@ message PeerDataOperationRequestResponseMessage {
 			optional bytes collectionSnapshot = 1; // serialized SyncdSnapshotRecovery
 			optional bool  isCompressed       = 2; // gzip
 		}
+		message PlaceholderMessageResendResponse {
+			optional bytes webMessageInfoBytes = 1; // serialized WebMessageInfo
+		}
+		optional PlaceholderMessageResendResponse   placeholderMessageResendResponse   = 4;
 		optional SyncDSnapshotFatalRecoveryResponse syncdSnapshotFatalRecoveryResponse = 8;
 	}
 	optional PeerDataOperationRequestType peerDataOperationRequestType = 1;

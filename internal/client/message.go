@@ -136,9 +136,8 @@ func (s *session) handleMessage(n *wabin.Node) {
 	encJID := s.sessionAddress(info)
 	encs := n.ChildrenByTag("enc")
 	if len(encs) == 0 {
-		if n.HasChild("unavailable") {
-			s.log.Warn("message unavailable on this device", "id", info.ID)
-			s.ack(n)
+		if u, ok := n.Child("unavailable"); ok {
+			s.handleUnavailable(n, info, u)
 			return
 		}
 		s.nack(n, nackUnrecognizedStanza)
@@ -261,7 +260,9 @@ func (s *session) handleEnc(n *wabin.Node, info *MessageInfo, encJID wabin.JID, 
 			s.log.Warn("could not store sender key", "id", info.ID, "error", err)
 		}
 	}
-	if hasContent(&msg) {
+	if _, dup := s.c.resent.get(resendKey(info.Chat, info.ID)); dup {
+		s.log.Debug("message already resent by the phone", "id", info.ID)
+	} else if hasContent(&msg) {
 		retries, _ := enc.AttrInt("count")
 		if err := s.dispatchMessage(info, &msg, int(retries)); err != nil {
 			// Leave it unacknowledged: the server redelivers it and the
@@ -490,7 +491,13 @@ func (s *session) dispatchMessage(info *MessageInfo, msg *wae2e.Message, retries
 				return fmt.Errorf("store app state keys: %w", err)
 			}
 		}
-		if pr := pm.GetPeerDataOperationRequestResponseMessage(); pr != nil {
+		if pr := pm.GetPeerDataOperationRequestResponseMessage(); pr.GetPeerDataOperationRequestType() == wae2e.PeerDataOperationRequestType_PLACEHOLDER_MESSAGE_RESEND {
+			// Unlike a recovery this is not asked for again: handle it before
+			// the stanza is acknowledged.
+			if err := s.handleResentMessages(pr); err != nil {
+				return fmt.Errorf("resent message: %w", err)
+			}
+		} else if pr != nil {
 			// Applying a recovery waits for the app state lock, which a sync
 			// may hold across network round trips: never on the handler.
 			// A lost response is harmless; recovery is requested again.

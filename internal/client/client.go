@@ -103,6 +103,9 @@ type Client struct {
 	retries      retryCounter
 	mediaRetries mediaRetries // media re-upload requests waiting for the phone
 
+	unavailable ttlCache[string, *MessageInfo] // messages asked for from the phone, by resendKey
+	resent      ttlCache[string, struct{}]     // messages the phone resent, by resendKey
+
 	mu      sync.Mutex
 	current *session // nil while disconnected
 }
@@ -132,6 +135,8 @@ func New(cfg Config) (*Client, error) {
 		pictureSlots: make(chan struct{}, maxPictureLookups),
 		profiles:     newTTLCache[wabin.JID, *UserProfile](profileTTL),
 		joined:       newTTLCache[struct{}, []*GroupInfo](joinedTTL),
+		unavailable:  newTTLCache[string, *MessageInfo](resendTTL),
+		resent:       newTTLCache[string, struct{}](resendTTL),
 		profileSlot:  make(chan struct{}, 1),
 	}, nil
 }

@@ -48,7 +48,8 @@ func (a *appStateSync) shouldRequestRecovery(collection string) bool {
 }
 
 // handlePeerDataResponse processes our phone's answer to a peer data
-// request. Only fatal recovery responses are handled.
+// request. Only fatal recovery responses are handled here; resent messages
+// go to handleResentMessages.
 func (s *session) handlePeerDataResponse(resp *wae2e.PeerDataOperationRequestResponseMessage) error {
 	if resp.GetPeerDataOperationRequestType() != wae2e.PeerDataOperationRequestType_COMPANION_SYNCD_SNAPSHOT_FATAL_RECOVERY {
 		return nil

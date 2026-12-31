@@ -191,8 +191,28 @@ When a `w:gp2` notification reports `remove` or `leave`, `rotateSenderKey` ([int
 ### Stanza shapes that are not decrypted
 
 - Newsletter chats and bot senders: deferred (see below), not implemented.
-- No `<enc>` but an `<unavailable>` child: logged and acked. wax does not request the content in another way.
+- No `<enc>` but an `<unavailable>` child: the content was not encrypted for this device (seen on first messages from click-to-chat ads). wax asks our phone for it, see [Messages unavailable on this device](#messages-unavailable-on-this-device).
 - No `<enc>` at all otherwise: `<ack error="488">`.
+
+### Messages unavailable on this device
+
+`handleUnavailable` ([internal/client/resend.go](../../internal/client/resend.go)) sends our primary device a peer data operation request:
+
+```
+protocolMessage {
+  type: PEER_DATA_OPERATION_REQUEST_MESSAGE
+  peerDataOperationRequestMessage {
+    peerDataOperationRequestType: PLACEHOLDER_MESSAGE_RESEND
+    placeholderMessageResendRequest: [{ messageKey: { remoteJID, fromMe, ID, participant (groups) } }]
+  }
+}
+```
+
+The stanza is acked once the request is sent; if sending fails it stays unacknowledged and the server redelivers it. The phone answers with a `peerDataOperationRequestResponseMessage` whose `placeholderMessageResendResponse.webMessageInfoBytes` is a serialized `WebMessageInfo`. Its content is dispatched like a live message. If the phone is offline the answer comes when it is back.
+
+The server often also delivers the encrypted message itself within a second. Whichever copy arrives second is dropped: a resent one if the message is already stored as live, an encrypted one if the phone's copy was dispatched (remembered in memory for a day).
+
+Not requested: `<unavailable type="view_once">`, which is meant to open on the phone only, and broadcasts (status updates). These are logged and acked.
 
 ### Decryption order
 
@@ -252,9 +272,9 @@ The `Message` event ([internal/client/events.go](../../internal/client/events.go
 |---|---|
 | `appStateSyncKeyShare` | keys stored (`handleKeyShare`) before the stanza is acknowledged |
 | `historySyncNotification` | queued durably (`enqueueHistory`); a background worker downloads it later |
-| `peerDataOperationRequestResponseMessage` | processed in a background goroutine (`handlePeerDataResponse`); only app state fatal recovery responses are used |
+| `peerDataOperationRequestResponseMessage` | app state fatal recovery: processed in a background goroutine (`handlePeerDataResponse`). Placeholder resend: dispatched as a message before the stanza is acknowledged (`handleResentMessages`). Other types are ignored |
 
-wax itself sends one kind of protocol message: a peer data operation request for app state recovery (`sendPeerMessage` in [internal/client/appsync.go](../../internal/client/appsync.go)), a `<message category="peer" push_priority="high" type="text">` to our own primary device with a `<meta appdata="default"/>` child.
+wax itself sends peer data operation requests, for app state recovery and for unavailable messages (`sendPeerMessage` in [internal/client/appsync.go](../../internal/client/appsync.go)), a `<message category="peer" push_priority="high" type="text">` to our own primary device with a `<meta appdata="default"/>` child.
 
 Revokes (`REVOKE`) and edits (`MESSAGE_EDIT`) are applied to the stored message they target (`key.ID`) and are not stored as rows of their own (`applyChange` in [internal/client/history.go](../../internal/client/history.go), `Store.ChangeMessage`). Only the target's own sender may change it: our own messages when the change is from us, otherwise the same user as the stored sender (any device; a sender seen under its phone number in one place and its LID in the other is not matched). A revoke turns the target into the system message `stub:1` (name `revoke`) and drops its content. An edit replaces the content of a text message with `protocolMessage.editedMessage` and sets `edited_at` (from `timestampMS` when present); edits of media captions are not applied. Changes to messages wax never stored are ignored. Both are still emitted as `message` events of type `protocol`. wax has no API to send revokes, edits or reactions. Other protocol message types are emitted as events but not stored.
 
